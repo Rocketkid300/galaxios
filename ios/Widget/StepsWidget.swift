@@ -61,7 +61,7 @@ struct StepsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: StepsSnapshot.widgetKind, provider: StepsProvider()) { entry in
             StepsWidgetView(entry: entry)
-                .background(Color(.background))
+                .background(Color(uiColor: .systemBackground))
         }
         .configurationDisplayName("Steps")
         .description("Today's steps from your Galaxy Watch, and how far your goal is.")
