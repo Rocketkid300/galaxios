@@ -65,7 +65,7 @@ struct BatteryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WatchSnapshot.widgetKind, provider: BatteryProvider()) { entry in
             BatteryWidgetView(entry: entry)
-                .background(Color(.background))
+                .background(Color(uiColor: .systemBackground))
         }
         .configurationDisplayName("Watch Battery")
         .description("See how much charge your Galaxy Watch has left.")
