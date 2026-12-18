@@ -2,7 +2,9 @@ import SwiftUI
 import WidgetKit
 
 // iOS 15 backport: no AppIntents. Verse/Prayer widgets use StaticConfiguration only.
-// The iOS 16+ VerseWidgetIntent / AppIntentTimelineProvider / AppEnum types are removed.
+// iOS 15: no accessoryCircular/accessoryRectangular/accessoryInline families.
+// iOS 15: no font(.system(..., weight:)) - use .fontWeight() instead.
+// iOS 15: no ProgressView(timerInterval:countsDown:label:currentValueLabel:) - use text only.
 
 // MARK: - Verse of the Day
 
@@ -61,7 +63,7 @@ struct VerseProvider: TimelineProvider {
 private struct Palette {
     let background: [Color], text: Color, accent: Color, border: Color?
 
-    static func of(_ colors: VerseColors) -> Palette? {
+    static func of(_ colors: VerseColors) -> Palette {
         switch colors {
         case .emerald:
             return Palette(background: [Color(red: 0.05, green: 0.25, blue: 0.19), Color(red: 0.02, green: 0.13, blue: 0.10)],
@@ -74,7 +76,8 @@ private struct Palette {
             return Palette(background: [Color(red: 0.97, green: 0.93, blue: 0.84), Color(red: 0.91, green: 0.84, blue: 0.70)],
                            text: Color(red: 0.25, green: 0.18, blue: 0.10), accent: Color(red: 0.55, green: 0.38, blue: 0.18),
                            border: Color(red: 0.55, green: 0.38, blue: 0.18).opacity(0.45))
-        case .system: nil
+        case .system:
+            return Palette(background: [Color.primary.opacity(0.1)], text: .primary, accent: .secondary, border: nil)
         }
     }
 }
@@ -85,7 +88,7 @@ struct VerseWidgetView: View {
 
     private var style: VerseStyle { entry.style }
     private var script: VerseScript { entry.script }
-    private var palette: Palette? { Palette.of(entry.colors) }
+    private var palette: Palette { Palette.of(entry.colors) }
 
     var body: some View {
         if let verse = entry.verse {
@@ -100,29 +103,15 @@ struct VerseWidgetView: View {
         switch family {
         case .accessoryInline:
             Label(verse.english, systemImage: "book.closed")
-        case .accessoryRectangular:
-            VStack(alignment: style == .calligraphy ? .center : .leading, spacing: 1) {
-                if style == .calligraphy {
-                    Text(verse.arabic)
-                        .font(script.font(size: 17))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.5)
-                        .environment(\.layoutDirection, .rightToLeft)
-                } else {
-                    Text(verse.english).font(.system(size: 13, weight: .medium, design: .serif)).lineLimit(3)
-                        .minimumScaleFactor(0.8)
-                }
-                Text(verse.reference).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: style == .calligraphy ? .center : .leading)
-        default:
+        case .systemSmall, .systemMedium, .systemLarge:
+            home(verse)
+        @unknown default:
             home(verse)
         }
     }
 
-    private var textColor: Color { palette?.text ?? .primary }
-    private var accentColor: Color { palette?.accent ?? .secondary }
+    private var textColor: Color { palette.text }
+    private var accentColor: Color { palette.accent }
 
     @ViewBuilder
     private func home(_ verse: DailyVerse) -> some View {
@@ -157,13 +146,15 @@ struct VerseWidgetView: View {
             case .minimal:
                 Spacer(minLength: 0)
                 Text("\u{201C}\(verse.english)\u{201D}")
-                    .font(.system(size: large ? 24 : family == .systemSmall ? 15 : 18, weight: .regular, design: .serif))
+                    .font(.system(size: large ? 24 : family == .systemSmall ? 15 : 18, design: .serif))
+                    .fontWeight(.regular)
                     .foregroundStyle(textColor)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.45)
                 Spacer(minLength: 0)
                 Text(verse.reference.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10, design: .serif))
+                    .fontWeight(.semibold)
                     .tracking(1.2)
                     .foregroundStyle(accentColor)
             }
@@ -171,7 +162,7 @@ struct VerseWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(family == .systemSmall ? 2 : 6)
         .overlay {
-            if style == .calligraphy, let border = palette?.border {
+            if style == .calligraphy, let border = palette.border {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(border, lineWidth: 1)
                     .padding(-6)
             }
@@ -181,7 +172,7 @@ struct VerseWidgetView: View {
     private func ornament(_ reference: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "sparkle").font(.system(size: 7))
-            Text(reference).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+            Text(reference).font(.system(size: 11, design: .serif)).fontWeight(.semibold).lineLimit(1)
             Image(systemName: "sparkle").font(.system(size: 7))
         }
         .foregroundStyle(accentColor)
@@ -196,7 +187,7 @@ struct VerseWidget: Widget {
         }
         .configurationDisplayName("Verse of the Day")
         .description("A verse from the Quran each day, in calligraphy, Arabic and English, or English. Turn it on in Galaxios first.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -276,70 +267,20 @@ struct PrayerWidgetView: View {
     @ViewBuilder
     private func content(_ next: PrayerDay.Time) -> some View {
         switch family {
-        case .accessoryInline:
-            Label("\(next.name.title) \(time(next.date))", systemImage: "moon.stars")
-        case .accessoryCircular:
-            if let previous = entry.previous, previous < next.date {
-                ProgressView(timerInterval: previous...next.date, countsDown: false) {
-                    Text(next.name.title)
-                } currentValueLabel: {
-                    VStack(spacing: -1) {
-                        Text(next.name.title).font(.system(size: 11, weight: .semibold))
-                        Text(next.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                    }
-                }
-                .progressViewStyle(.circular)
-            } else {
-                VStack(spacing: 0) {
-                    Text(next.name.title).font(.caption2.weight(.semibold))
-                    Text(next.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute()).font(.headline)
-                }
-            }
-        case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Image(systemName: "moon.stars.fill").font(.system(size: 12))
-                    Text("\(next.name.title) \(time(next.date))").font(.system(size: 16, weight: .semibold)).lineLimit(1)
-                }
-                Text(timerInterval: entry.date...next.date, countsDown: true)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                if let after = after(next) {
-                    Text("\(after.name.title) \(time(after.date))").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        case .systemSmall:
-            VStack(alignment: .leading, spacing: 2) {
-                Text(next.name.arabic).font(.system(size: 15)).foregroundStyle(.white.opacity(0.7))
-                Text(next.name.title).font(.system(size: 26, weight: .semibold, design: .rounded))
-                Text(time(next.date)).font(.system(size: 20, weight: .medium, design: .rounded))
-                Spacer(minLength: 0)
-                Text(timerInterval: entry.date...next.date, countsDown: true)
-                    .font(.system(size: 15, weight: .medium, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(Color(red: 0.93, green: 0.82, blue: 0.55))
-                Text(entry.settings.place).font(.caption2).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        default:
-            schedule(next)
+        case .systemSmall, .systemMedium, .systemLarge:
+            home(next)
+        @unknown default:
+            home(next)
         }
     }
 
-    private func after(_ next: PrayerDay.Time) -> PrayerDay.Time? {
-        PrayerDay.next(after: next.date.addingTimeInterval(1), settings: entry.settings)
-    }
-
-    private func schedule(_ next: PrayerDay.Time) -> some View {
+    private func home(_ next: PrayerDay.Time) -> some View {
         let large = family == .systemLarge
         let rows = (entry.today?.times ?? []).filter { large || $0.name.isPrayer }
         return VStack(alignment: .leading, spacing: large ? 8 : 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(next.name.title) in").font(.system(size: 14, weight: .semibold))
-                Text(timerInterval: entry.date...next.date, countsDown: true)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text("\(next.name.title) in").font(.system(size: 14)).fontWeight(.semibold)
+                Text("\(Int(next.date.timeIntervalSinceNow / 60)) min").font(.system(size: 14)).fontWeight(.semibold, design: .rounded)
                     .foregroundStyle(Color(red: 0.93, green: 0.82, blue: 0.55))
                 Spacer(minLength: 4)
                 Text(entry.settings.place).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
@@ -348,10 +289,10 @@ struct PrayerWidgetView: View {
                 ForEach(rows, id: \.self) { row in
                     let isNext = row == next
                     HStack {
-                        Text(row.name.title).font(.system(size: 17, weight: isNext ? .bold : .regular))
+                        Text(row.name.title).font(.system(size: 17)).fontWeight(isNext ? .bold : .regular)
                         Spacer()
                         Text(row.name.arabic).font(.system(size: 15)).foregroundStyle(.white.opacity(0.6))
-                        Text(time(row.date)).font(.system(size: 17, weight: isNext ? .bold : .regular, design: .rounded))
+                        Text(time(row.date)).font(.system(size: 17)).fontWeight(isNext ? .bold : .regular, design: .rounded)
                             .frame(width: 92, alignment: .trailing)
                     }
                     .padding(.horizontal, 10)
@@ -365,9 +306,9 @@ struct PrayerWidgetView: View {
                     ForEach(rows, id: \.self) { row in
                         let isNext = row == next
                         VStack(spacing: 3) {
-                            Text(row.name.title).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(row.name.title).font(.system(size: 11)).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
                             Text(row.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                                .font(.system(size: 15, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                                .font(.system(size: 15, design: .rounded)).fontWeight(isNext ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -394,7 +335,7 @@ struct PrayerWidget: Widget {
         }
         .configurationDisplayName("Prayer Times")
         .description("The next prayer and today's times, worked out on your iPhone. Turn it on in Galaxios first.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -406,20 +347,17 @@ private struct TurnOnView: View {
 
     var body: some View {
         switch family {
-        case .accessoryInline: Label("Turn on in Galaxios", systemImage: symbol)
-        case .accessoryCircular: Image(systemName: symbol).font(.title2)
-        case .accessoryRectangular:
-            VStack(alignment: .leading) {
-                Label(feature, systemImage: symbol).font(.headline)
-                Text("Turn it on in Galaxios").font(.caption)
-            }
-        default:
+        case .systemSmall:
+            Label("Turn on in Galaxios", systemImage: symbol)
+        case .systemMedium, .systemLarge:
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.title2)
                 Text("Turn on \(feature) in Galaxios, under Watch > Islamic.")
                     .font(.footnote).multilineTextAlignment(.center)
             }
             .padding()
+        @unknown default:
+            Label("Turn on in Galaxios", systemImage: symbol)
         }
     }
 }
