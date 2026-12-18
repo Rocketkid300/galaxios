@@ -10,7 +10,7 @@ struct FaithSettings: Codable, Equatable {
 
     var verseOn = false
     var prayersOn = false
-    var method: PrayerMethod = .suggested(region: Locale.current.region?.identifier)
+    var method: PrayerMethod = .suggested(region: Locale.current.regionCode)
     /// The later Asr of the Hanafi school.
     var laterAsr = false
     /// Rounded to about a kilometre: enough for prayer times, and not an address.
