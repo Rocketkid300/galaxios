@@ -6,8 +6,6 @@ struct BatteryEntry: TimelineEntry {
     let watch: WatchSnapshot?
 }
 
-/// The app reloads the widget whenever the battery changes; these entries only add
-/// "this is from 14:32" once nothing has been heard for a while.
 struct BatteryProvider: TimelineProvider {
     func placeholder(in context: Context) -> BatteryEntry {
         BatteryEntry(date: .now, watch: .example)
@@ -37,22 +35,24 @@ struct BatteryWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            Gauge(value: level) {
-                WatchGlyph().fill(.primary).frame(width: 12, height: 12)
-            } currentValueLabel: {
-                Text(entry.watch?.battery.map(String.init) ?? "--")
+            // iOS 15: no Gauge; draw a simple ring overlay instead
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.12), lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: CGFloat(level))
+                    .stroke(Color.green, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(percent).font(.system(size: 10, design: .rounded)).fontWeight(.bold)
             }
-            .gaugeStyle(.accessoryCircular)
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 WatchGlyph().fill(.primary).frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.watch?.caption(at: entry.date) ?? "Galaxy Watch").font(.headline).lineLimit(1)
-                    Gauge(value: level) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+                    ProgressView(value: level)
                     Text(percent).font(.caption)
                 }
             }
-            .widgetAccentable()
         case .accessoryInline:
             Text("Watch \(percent)")
         default:
@@ -65,7 +65,7 @@ struct BatteryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WatchSnapshot.widgetKind, provider: BatteryProvider()) { entry in
             BatteryWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .background(Color(.background))
         }
         .configurationDisplayName("Watch Battery")
         .description("See how much charge your Galaxy Watch has left.")
