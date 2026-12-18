@@ -1,0 +1,59 @@
+name: Build iOS 15 IPA
+
+on:
+  push:
+    branches: [ios15-backport]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install --quiet xcodegen
+
+      - name: Select Xcode 15
+        run: |
+          sudo xcode-select -s /Applications/Xcode_15.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS device (Release, no signing)
+        run: |
+          xcodebuild -scheme Galaxios \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath "$RUNNER_TEMP/derivedData" \
+            build
+
+      - name: Package IPA
+        run: |
+          APP=$(find "$RUNNER_TEMP/derivedData/Build/Products/Release-iphoneos" -name "Galaxios.app" -maxdepth 1 | head -1)
+          mkdir -p "$RUNNER_TEMP/pkg/Payload"
+          ditto "$APP" "$RUNNER_TEMP/pkg/Payload/Galaxios.app"
+          (cd "$RUNNER_TEMP/pkg" && zip -qry "$RUNNER_TEMP/Galaxios-iOS15.ipa" Payload)
+
+      - name: Verify weak links
+        run: |
+          APP=$(find "$RUNNER_TEMP/derivedData/Build/Products/Release-iphoneos" -name "Galaxios.app" -maxdepth 1 | head -1)
+          otool -L "$APP/Galaxios" | grep -E 'AppIntents|Charts|PhotosUI|CoreTransferable' && \
+          echo "WARNING: Strong links to iOS 16+ frameworks detected" || \
+          echo "OK: No strong links to iOS 16+ frameworks"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Galaxios-iOS15-ipa
+          path: "$RUNNER_TEMP/Galaxios-iOS15.ipa"
+          retention-days: 30
