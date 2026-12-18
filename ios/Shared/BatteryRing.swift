@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A round watch with its band, drawn to fill a square.
+// A round watch with its band, drawn to fill a square.
 struct WatchGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
@@ -9,15 +9,16 @@ struct WatchGlyph: Shape {
             CGRect(x: center.x - width * side / 2, y: center.y - height * side / 2,
                    width: width * side, height: height * side)
         }
-        let band = Path(roundedRect: box(0.40, 1), cornerRadius: side * 0.1)
-        let body = Path(ellipseIn: box(0.72, 0.72))
-        let gap = Path(ellipseIn: box(0.82, 0.82))
-        let face = Path(ellipseIn: box(0.54, 0.54))
-        return band.subtracting(gap).union(body.subtracting(face))
+        var path = Path()
+        path.addPath(Path(roundedRect: box(0.40, 1), cornerRadius: side * 0.1))
+        path.addPath(Path(ellipseIn: box(0.82, 0.82)))  // gap (cutout via eoFill)
+        path.addPath(Path(ellipseIn: box(0.72, 0.72)))  // body
+        path.addPath(Path(ellipseIn: box(0.54, 0.54)))  // face (cutout via eoFill)
+        return path
     }
 }
 
-/// The battery as a ring around the watch, like the system's Batteries widget.
+// The battery as a ring around the watch, like the system's Batteries widget.
 struct BatteryRing: View {
     let battery: Int?
     let isCharging: Bool
@@ -40,7 +41,7 @@ struct BatteryRing: View {
                     .rotationEffect(.degrees(-90))
                     .widgetAccentableIfAvailable()
                 WatchGlyph()
-                    .fill(.primary)
+                    .fill(.primary, style: FillStyle(eoFill: true))
                     .frame(width: side * 0.42, height: side * 0.42)
             }
             .padding(lineWidth / 2)
@@ -64,11 +65,11 @@ struct BatteryRing: View {
 }
 
 extension Color {
-    /// The move ring of the Fitness app, also on the watch.
+    // The move ring of the Fitness app, also on the watch.
     static let move = Color(red: 1, green: 0.216, blue: 0.373)
 }
 
-/// How much of something is done, with room for a symbol inside.
+// How much of something is done, with room for a symbol inside.
 struct ProgressRing<Center: View>: View {
     let progress: Double
     var color: Color = .move
