@@ -15,7 +15,7 @@ final class WatchPlace: NSObject, ObservableObject {
     }
 
     /// Short drops (the watch restarting, a wall in between) are common: only a longer one counts.
-    static let leftAfter: Duration = .seconds(120)
+    static let leftAfter: TimeInterval = 120
     private static let spotKey = "watchSpot", leftKey = "watchLeftBehind", alertsKey = "leftBehindAlerts"
 
     @Published private(set) var spot: Spot? = UserDefaults.standard.data(forKey: WatchPlace.spotKey)
@@ -33,7 +33,7 @@ final class WatchPlace: NSObject, ObservableObject {
 
     var isLeftBehind: Bool {
         guard let lostAt else { return false }
-        return -lostAt.timeIntervalSinceNow >= Double(Self.leftAfter.components.seconds)
+        return -lostAt.timeIntervalSinceNow >= Self.leftAfter
     }
 
     override init() {
@@ -69,7 +69,7 @@ final class WatchPlace: NSObject, ObservableObject {
             Alerts.show(
                 Alerts.leftBehind, title: "Watch Left Behind",
                 text: "Your watch has been out of reach for two minutes. Open Galaxios to see where you left it.",
-                after: Double(Self.leftAfter.components.seconds)
+                after: Self.leftAfter
             )
         }
     }
@@ -121,14 +121,11 @@ struct WatchPlaceView: View {
         List {
             if let spot = place.spot {
                 Section {
-                    Map(initialPosition: .region(MKCoordinateRegion(
+                    MKMapViewPlaceView(
                         center: spot.coordinate,
-                        latitudinalMeters: max(spot.accuracy * 4, 300), longitudinalMeters: max(spot.accuracy * 4, 300)
-                    ))) {
-                        MapCircle(center: spot.coordinate, radius: max(spot.accuracy, 10))
-                            .foregroundStyle(.blue.opacity(0.15))
-                        Marker("Watch", systemImage: "applewatch", coordinate: spot.coordinate)
-                    }
+                        latitudinalMeters: max(spot.accuracy * 4, 300),
+                        longitudinalMeters: max(spot.accuracy * 4, 300)
+                    )
                     .frame(height: 300)
                     .listRowInsets(EdgeInsets())
                     Button("Get Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill") {
@@ -138,10 +135,11 @@ struct WatchPlaceView: View {
                     Text(footer(spot))
                 }
             } else {
-                ContentUnavailableView(
-                    "No Place Yet", systemImage: "mappin.slash",
-                    description: Text("When your iPhone loses your watch, it notes where it was, and the spot shows here.")
-                )
+                EmptyPlaceholderView(
+                    title: "No Place Yet",
+                    systemImage: "mappin.slash",
+                    description: "When your iPhone loses your watch, it notes where it was, and the spot shows here."
+                ) { EmptyView() }
             }
 
             Section {
@@ -167,6 +165,7 @@ struct WatchPlaceView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { place.askToLocate() }
     }
+}
 
     private func footer(_ spot: WatchPlace.Spot) -> String {
         let when = spot.at.formatted(.relative(presentation: .named))
