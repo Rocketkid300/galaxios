@@ -166,17 +166,6 @@ struct WatchPlaceView: View {
         .onAppear { place.askToLocate() }
     }
 }
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                }
-            } footer: {
-                Text("If your watch is out of reach for two minutes, your iPhone tells you. The place is only kept on your iPhone.")
-            }
-        }
-        .navigationTitle("Where You Left It")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { place.askToLocate() }
-    }
 
     private func footer(_ spot: WatchPlace.Spot) -> String {
         let when = spot.at.formatted(.relative(presentation: .named))
