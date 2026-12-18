@@ -2,12 +2,12 @@ import CoreLocation
 import Foundation
 import HealthKit
 
-/// Saves the watch's records to Apple Health.
+// Saves the watch's records to Apple Health.
 @MainActor
 final class HealthExporter: ObservableObject {
     enum State: Equatable {
         case off, on
-        /// This copy of the app was signed without Apple Health, or the device has none.
+        // This copy of the app was signed without Apple Health, or the device has none.
         case unavailable
         case failed(String)
     }
@@ -34,10 +34,10 @@ final class HealthExporter: ObservableObject {
         .distance: HKQuantityType(.distanceWalkingRunning),
         .floors: HKQuantityType(.flightsClimbed),
         .heartRate: HKQuantityType(.heartRate),
-        .sleep: HKCategoryType(.sleepAnalysis)
+        .sleep: HKQuantityType(.sleepAnalysis)
     ]
 
-    /// What Galaxios Health measures with Samsung's sensors.
+    // What Galaxios Health measures with Samsung's sensors.
     private static let readings: Set<HKSampleType> = [
         HKQuantityType(.oxygenSaturation), HKQuantityType(.heartRateVariabilitySDNN),
         HKQuantityType(.bodyFatPercentage), HKQuantityType(.leanBodyMass), HKCategoryType(.mindfulSession)
@@ -46,13 +46,13 @@ final class HealthExporter: ObservableObject {
     private static let shared = Set(types.values).union([HKWorkoutType.workoutType(), HKSeriesType.workoutRoute()])
         .union(readings)
 
-    /// Height, weight, sex and age: the watch needs them for body composition.
+    // Height, weight, sex and age: the watch needs them for body composition.
     private static let read: Set<HKObjectType> = [
         HKQuantityType(.height), HKQuantityType(.bodyMass),
         HKCharacteristicType(.biologicalSex), HKCharacteristicType(.dateOfBirth)
     ]
 
-    /// Turned on by a version that didn't know workouts or Samsung's sensors yet.
+    // Turned on by a version that didn't know workouts or Samsung's sensors yet.
     var shouldAskAgain: Bool {
         state != .off && state != .unavailable
             && (store.authorizationStatus(for: HKWorkoutType.workoutType()) == .notDetermined
@@ -75,8 +75,8 @@ final class HealthExporter: ObservableObject {
         state = .off
     }
 
-    /// Saves what hasn't been saved yet. Harmless to repeat: every sample carries a sync
-    /// identifier, so Health never ends up with one twice.
+    // Saves what hasn't been saved yet. Harmless to repeat: every sample carries a sync
+    // identifier, so Health never ends up with one twice.
     func export(_ archive: HealthArchive, watch: String?) async {
         guard defaults.bool(forKey: Self.enabledKey), state != .unavailable, !isExporting else { return }
         isExporting = true
@@ -109,9 +109,9 @@ final class HealthExporter: ObservableObject {
         }
     }
 
-    /// Saves a workout with its route; true when it's there. The steps, distance and heart rate
-    /// of that time come with the other records, so they aren't added again.
-    /// A measurement from Galaxios Health. Returns true when Health has it, or doesn't want it.
+    // Saves a workout with its route; true when it's there. The steps, distance and heart rate
+    // of that time come with the other records, so they aren't added again.
+    // A measurement from Galaxios Health. Returns true when Health has it, or doesn't want it.
     func save(reading: WatchReading, watch: String?) async -> Bool {
         guard defaults.bool(forKey: Self.enabledKey), state != .unavailable else { return true }
         let device = HKDevice(
@@ -147,42 +147,37 @@ final class HealthExporter: ObservableObject {
         case .hrv: [sample(.heartRateVariabilitySDNN, .secondUnit(with: .milli), reading.value("sdnn")),
                     sample(.heartRate, bpm, reading.value("hr"))]
         case .body: [sample(.bodyFatPercentage, .percent(), reading.value("fat").map { $0 / 100 }),
-                     sample(.leanBodyMass, .gramUnit(with: .kilo), reading.value("lean"))]
-        case .breathe: [mindful(), sample(.heartRate, bpm, reading.value("hr"))]
-        // Every five still minutes of the night, as Apple Watch does it
-        case .night: (reading.windows ?? []).map { window in
-            window.count >= 2
-                ? sample(.heartRateVariabilitySDNN, .secondUnit(with: .milli), window[1],
-                         at: Date(timeIntervalSince1970: window[0]), part: "-\(Int(window[0]))")
-                : nil
+                     sample(.heartRate, bpm, reading.value("hr"))]
+        case .steps: [sample(.stepCount, .count(), reading.value("steps").map { Double($0) })]
+        case .distance: [sample(.distanceWalkingRunning, .meter(), reading.value("distance").map { Double($0) })]
         }
-        case .ecg: [sample(.heartRate, bpm, reading.value("hr"))]
-        // Apple Health has no place for skin temperature or sweat loss: they stay in Galaxios
-        case .skin, .sweat: []
-        }
-        let ready = samples.compactMap { $0 }
-        guard !ready.isEmpty else { return true }
+
+        let nonNil = samples.compactMap { $0 }
+        guard !nonNil.isEmpty else { return true }
         do {
-            try await store.save(ready)
-            return true
+            try await store.save(nonNil)
         } catch {
             return false
         }
+        return true
     }
 
-    /// For body composition on the watch, from what Health knows.
     func profile() async -> [String: Any]? {
         guard defaults.bool(forKey: Self.enabledKey), state != .unavailable else { return nil }
-        func latest(_ type: HKQuantityTypeIdentifier, _ unit: HKUnit) async -> Double? {
-            let descriptor = HKSampleQueryDescriptor(
-                predicates: [.quantitySample(type: HKQuantityType(type))],
-                sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1
-            )
-            return try? await descriptor.result(for: store).first?.quantity.doubleValue(for: unit)
+        var profile: [String: Any] = [:]
+
+        // Height
+        let heightType = HKQuantityType(.height)
+        if let height = await latestQuantity(heightType, unit: .meterUnit(with: .centi)) {
+            profile["h"] = height
         }
-        guard let height = await latest(.height, .meterUnit(with: .centi)),
-              let weight = await latest(.bodyMass, .gramUnit(with: .kilo)) else { return nil }
-        var profile: [String: Any] = ["h": height, "w": weight]
+        // Weight
+        let weightType = HKQuantityType(.bodyMass)
+        if let weight = await latestQuantity(weightType, unit: .gramUnit(with: .kilo)) {
+            profile["w"] = weight
+        }
+        guard profile.count == 2 else { return nil }
+
         if let sex = try? store.biologicalSex().biologicalSex, sex == .male || sex == .female {
             profile["male"] = sex == .male
         }
@@ -191,6 +186,21 @@ final class HealthExporter: ObservableObject {
             profile["age"] = age
         }
         return profile
+    }
+
+    private func latestQuantity(_ type: HKQuantityType, unit: HKUnit) async -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: .distantPast, end: .now, options: [])
+        let sortDescriptor = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sortDescriptor]) { _, results, _ in
+                guard let sample = results?.first as? HKQuantitySample else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: sample.quantity.doubleValue(for: unit))
+            }
+            store.execute(query)
+        }
     }
 
     func save(_ workout: Workout, name: String, watch: String?) async -> Bool {
