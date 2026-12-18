@@ -52,7 +52,7 @@ struct ReadingsWidgetView: View {
                                 .foregroundStyle(color(item.kind))
                                 .frame(width: 18)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.headline).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text(item.headline).font(.subheadline).fontWeight(.semibold).lineLimit(1)
                                 if family != .systemSmall {
                                     Text("\(item.title), \(item.date.formatted(.relative(presentation: .named)))")
                                         .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -88,6 +88,6 @@ struct ReadingsWidget: Widget {
         }
         .configurationDisplayName("Watch Health")
         .description("Your latest measurements from the watch.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
