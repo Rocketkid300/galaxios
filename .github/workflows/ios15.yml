@@ -1,6 +1,8 @@
 name: Build iOS 15 IPA
 
 on:
+permissions:
+  contents: read
   push:
     branches: [ios15-backport]
   workflow_dispatch:
@@ -11,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 120
     defaults:
       run:
