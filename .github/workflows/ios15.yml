@@ -5,6 +5,10 @@ on:
     branches: [ios15-backport]
   workflow_dispatch:
 
+concurrency:
+  group: ios15-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: macos-14
