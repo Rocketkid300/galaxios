@@ -10,7 +10,7 @@ struct FaithSettings: Codable, Equatable {
 
     var verseOn = false
     var prayersOn = false
-    var method: PrayerMethod = .suggested(region: Locale.current.region?.identifier)
+    var method: PrayerMethod = .suggested(region: Locale.current.regionCode)
     /// The later Asr of the Hanafi school.
     var laterAsr = false
     /// Rounded to about a kilometre: enough for prayer times, and not an address.
@@ -23,7 +23,7 @@ struct FaithSettings: Codable, Equatable {
         return Coordinates(latitude: latitude, longitude: longitude)
     }
 
-    private static var file: URL? { Signing.groupContainer?.appending(path: "faith.json") }
+    private static var file: URL? { Signing.groupContainer?.appendingPathComponent("faith.json") }
 
     static func load() -> FaithSettings {
         guard let file, let data = try? Data(contentsOf: file),
@@ -207,7 +207,7 @@ struct DailyVerse: Codable, Equatable {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    private static var file: URL? { Signing.groupContainer?.appending(path: "verse.json") }
+    private static var file: URL? { Signing.groupContainer?.appendingPathComponent("verse.json") }
 
     static func saved() -> DailyVerse? {
         guard let file, let data = try? Data(contentsOf: file) else { return nil }
