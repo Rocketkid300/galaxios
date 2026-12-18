@@ -5,9 +5,16 @@ on:
     branches: [ios15-backport]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ios15-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 120
     defaults:
       run:
