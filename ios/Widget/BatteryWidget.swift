@@ -69,6 +69,6 @@ struct BatteryWidget: Widget {
         }
         .configurationDisplayName("Watch Battery")
         .description("See how much charge your Galaxy Watch has left.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall])
     }
 }
