@@ -9,7 +9,6 @@ struct StepsEntry: TimelineEntry {
     var goal: Int { max(today?.goal ?? 8000, 1) }
 }
 
-/// The app reloads it when the watch sends steps; at midnight it starts over.
 struct StepsProvider: TimelineProvider {
     func placeholder(in context: Context) -> StepsEntry { StepsEntry(date: .now, today: .example) }
 
@@ -36,19 +35,20 @@ struct StepsWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            Gauge(value: progress) {
-                Image(systemName: "figure.walk")
-            } currentValueLabel: {
-                Text(entry.steps, format: .number.notation(.compactName))
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.12), lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: CGFloat(progress))
+                    .stroke(Color.move, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(entry.steps, format: .number.notation(.compactName)).font(.system(size: 10, design: .rounded)).fontWeight(.bold)
             }
-            .gaugeStyle(.accessoryCircular)
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 Label("\(entry.steps.formatted()) steps", systemImage: "figure.walk").font(.headline).lineLimit(1)
-                Gauge(value: progress) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+                ProgressView(value: progress)
                 Text("of \(entry.goal.formatted())").font(.caption)
             }
-            .widgetAccentable()
         case .accessoryInline:
             Label("\(entry.steps.formatted()) steps", systemImage: "figure.walk")
         default:
@@ -61,10 +61,10 @@ struct StepsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: StepsSnapshot.widgetKind, provider: StepsProvider()) { entry in
             StepsWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .background(Color(.background))
         }
         .configurationDisplayName("Steps")
         .description("Today's steps from your Galaxy Watch, and how far your goal is.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall])
     }
 }
