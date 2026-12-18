@@ -1,8 +1,10 @@
-import Charts
 import MapKit
 import SwiftUI
+import UIKit
 
-/// One workout: its map, numbers and graphs. Touching a graph shows that moment on the map.
+// iOS 15 backport: no Charts, ShareLink, Map (SwiftUI), ImageRenderer.
+// Replaced with MKMapView, UIActivityViewController, and custom line views.
+
 struct WorkoutView: View {
     @EnvironmentObject private var companion: Companion
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +18,8 @@ struct WorkoutView: View {
     @State private var isDeleting = false
     @State private var newName = ""
     @State private var share: ShareFiles?
+    @State private var showShareSheet = false
+    @State private var shareItems: [Any] = []
     private let units = DistanceUnits.current
 
     var body: some View {
@@ -39,7 +43,7 @@ struct WorkoutView: View {
             share = await ShareFiles(workout, name: library.name(of: workout))
         }
         .fullScreenCover(isPresented: $showsFullMap) {
-            NavigationStack {
+            NavigationView {
                 RouteMapView(workout: workout, coloring: coloring, touched: nil, maxHeartRate: companion.maxHeartRate)
                     .ignoresSafeArea(edges: .bottom)
                     .navigationTitle(library.name(of: workout))
@@ -60,18 +64,29 @@ struct WorkoutView: View {
         } message: {
             Text("It's removed from this app. A copy in Apple Health stays there.")
         }
+        .sheet(isPresented: $showShareSheet) {
+            ActivityViewController(activityItems: shareItems)
+        }
     }
 
     private var menu: some View {
         Menu {
             if let share {
                 if let picture = share.picture {
-                    ShareLink(item: picture, preview: SharePreview(library.name(of: workout), image: picture)) {
+                    Button {
+                        shareItems = [picture]
+                        showShareSheet = true
+                    } label: {
                         Label("Share Picture", systemImage: "photo")
                     }
                 }
                 if let gpx = share.gpx {
-                    ShareLink(item: gpx) { Label("Export GPX", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                    Button {
+                        shareItems = [gpx]
+                        showShareSheet = true
+                    } label: {
+                        Label("Export GPX", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    }
                 }
             }
             Button("Rename", systemImage: "pencil") {
@@ -193,7 +208,6 @@ struct WorkoutView: View {
                         Text(units.rate(split.speed, workout.sport))
                             .font(.subheadline.weight(.semibold)).monospacedDigit().frame(width: 50, alignment: .leading)
                         GeometryReader { space in
-                            // Faster ones get longer bars
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
                                 .fill(Color.blue.opacity(split.speed == fastest ? 1 : 0.4))
                                 .frame(width: max(space.size.width * split.speed / fastest, 4))
@@ -244,7 +258,7 @@ struct WorkoutView: View {
     }
 }
 
-// MARK: - The map
+// MARK: - RouteColoring
 
 enum RouteColoring: CaseIterable, Identifiable {
     case plain, pace, heartRate
@@ -259,7 +273,8 @@ enum RouteColoring: CaseIterable, Identifiable {
     }
 }
 
-/// One hue, from light for slow to dark for fast.
+// MARK: - Pace colors and legend
+
 private let paceColors: [Color] = [
     Color(red: 1.00, green: 0.80, blue: 0.60), Color(red: 1.00, green: 0.63, blue: 0.33),
     Color(red: 0.96, green: 0.45, blue: 0.12), Color(red: 0.77, green: 0.29, blue: 0.04),
@@ -285,112 +300,149 @@ private struct PaceLegend: View {
     }
 }
 
+// MARK: - RouteMapView (uses MKMapView wrapper)
+
 struct RouteMapView: View {
     let workout: Workout
     let coloring: RouteColoring
-    /// The point touched in a graph.
     let touched: Int?
     let maxHeartRate: Int
 
-    /// Neighbours with the same color in one line: a map slows down with thousands of them.
-    private struct Piece: Identifiable {
-        var id: Int
-        var color: Color
-        var coordinates: [CLLocationCoordinate2D]
-    }
-
     var body: some View {
+        MKWorkoutMapView(
+            workout: workout,
+            coloring: coloring,
+            touched: touched,
+            maxHeartRate: maxHeartRate
+        )
+    }
+}
+
+// MARK: - MKWorkoutMapView
+
+struct MKWorkoutMapView: UIViewRepresentable {
+    let workout: Workout
+    let coloring: RouteColoring
+    let touched: Int?
+    let maxHeartRate: Int
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.delegate = context.coordinator
+        map.showsUserLocation = false
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
         let coordinates = workout.points.compactMap(\.coordinate)
-        Map(initialPosition: RouteMap.region(coordinates).map { .region($0) } ?? .automatic) {
-            ForEach(Array(workout.route.enumerated()), id: \.offset) { _, line in
-                MapPolyline(coordinates: line.compactMap(\.coordinate))
-                    .stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-            }
-            ForEach(pieces) { piece in
-                MapPolyline(coordinates: piece.coordinates)
-                    .stroke(piece.color, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-            }
-            if let first = coordinates.first, let last = coordinates.last {
-                Annotation("Start", coordinate: first) { dot(.green) }.annotationTitles(.hidden)
-                Annotation("Finish", coordinate: last) { dot(.red) }.annotationTitles(.hidden)
-            }
-            if let touched, let coordinate = place(touched) {
-                Annotation("", coordinate: coordinate) {
-                    Circle().fill(.blue).frame(width: 18, height: 18).overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 3)
-                }
-            }
+        guard !coordinates.isEmpty else { return }
+
+        map.removeOverlays(map.overlays)
+        map.removeAnnotations(map.annotations)
+
+        let pieces = context.coordinator.pieces(for: workout, coloring: coloring, maxHeartRate: maxHeartRate)
+        for piece in pieces {
+            let polyline = MKPolyline(coordinates: piece.coordinates, count: piece.coordinates.count)
+            polyline.title = piece.colorString
+            map.addOverlay(polyline)
         }
-        .mapStyle(.standard(elevation: .realistic, emphasis: .muted))
-        .mapControls {
-            MapCompass()
-            MapScaleView()
+
+        if let first = coordinates.first, let last = coordinates.last {
+            let startAnn = MKPointAnnotation()
+            startAnn.coordinate = first
+            startAnn.title = "Start"
+            map.addAnnotation(startAnn)
+            let finishAnn = MKPointAnnotation()
+            finishAnn.coordinate = last
+            finishAnn.title = "Finish"
+            map.addAnnotation(finishAnn)
+        }
+
+        if let touched, let coordinate = place(touched) {
+            let ann = MKPointAnnotation()
+            ann.coordinate = coordinate
+            ann.title = "Touched"
+            map.addAnnotation(ann)
+        }
+
+        if let region = RouteMap.region(coordinates, padding: 1.35) {
+            map.setRegion(region, animated: true)
         }
     }
 
-    private func dot(_ color: Color) -> some View {
-        Circle().fill(color).frame(width: 13, height: 13).overlay(Circle().stroke(.white, lineWidth: 2.5))
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
     }
 
     private func place(_ index: Int) -> CLLocationCoordinate2D? {
         workout.points[...index].last { $0.latitude != nil }?.coordinate
     }
 
-    private var pieces: [Piece] {
-        let colors = colors
-        var pieces: [Piece] = []
-        var previous: CLLocationCoordinate2D?
-        for (index, point) in workout.points.enumerated() {
-            guard let coordinate = point.coordinate else { continue }
-            let color = colors[index]
-            if let from = previous, !point.isAfterPause {
-                if let last = pieces.last, last.color == color, last.coordinates.last?.latitude == from.latitude,
-                   last.coordinates.last?.longitude == from.longitude {
-                    pieces[pieces.count - 1].coordinates.append(coordinate)
-                } else {
-                    pieces.append(Piece(id: index, color: color, coordinates: [from, coordinate]))
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        func pieces(for workout: Workout, coloring: RouteColoring, maxHeartRate: Int) -> [(coordinates: [CLLocationCoordinate2D], colorString: String)] {
+            let colors = RouteMapView.colors(for: workout, coloring: coloring, maxHeartRate: maxHeartRate)
+            var pieces: [([CLLocationCoordinate2D], String)] = []
+            var previous: CLLocationCoordinate2D?
+            for (index, point) in workout.points.enumerated() {
+                guard let coordinate = point.coordinate else { continue }
+                let color = colors[index]
+                if let from = previous, !point.isAfterPause {
+                    if let last = pieces.last, last.1 == color.hex, last.0.last?.latitude == from.latitude,
+                       last.0.last?.longitude == from.longitude {
+                        pieces[pieces.count - 1].0.append(coordinate)
+                    } else {
+                        pieces.append(([from, coordinate], color.hex))
+                    }
                 }
+                previous = coordinate
             }
-            previous = coordinate
+            return pieces
         }
-        return pieces
-    }
 
-    /// A color for every point.
-    private var colors: [Color] {
-        let plain = [Color](repeating: Color(RouteMap.lineColor), count: workout.points.count)
-        switch coloring {
-        case .plain: return plain
-        case .heartRate:
-            return workout.points.map {
-                $0.heartRate > 0 ? HeartZone.colors[HeartZone.index(of: $0.heartRate, max: maxHeartRate)] : .gray
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            guard let polyline = overlay as? MKPolyline else { return MKOverlayRenderer() }
+            let renderer = MKPolylineRenderer(polyline: polyline)
+            if let hex = polyline.title, let color = Color(hex: hex) {
+                renderer.strokeColor = UIColor(color)
+            } else {
+                renderer.strokeColor = UIColor(Color(RouteMap.lineColor))
             }
-        case .pace:
-            let speeds = workout.speeds()
-            let sorted = speeds.map(\.value).sorted()
-            guard sorted.count > 5 else { return plain }
-            // As many points in each color, so one sprint doesn't make all the rest look slow
-            let limits = (1..<paceColors.count).map { sorted[sorted.count * $0 / paceColors.count] }
-            var colors = [Color](repeating: paceColors[0], count: workout.points.count)
-            for speed in speeds {
-                colors[speed.index] = paceColors[limits.lastIndex { speed.value >= $0 }.map { $0 + 1 } ?? 0]
-            }
-            return colors
+            renderer.lineWidth = 5
+            return renderer
         }
     }
 }
 
-// MARK: - The graphs
+// MARK: - Color helpers
 
-/// A value along the way. Touch it to read the value there.
-private struct TraceCard: View {
+extension Color {
+    init?(hex: String) {
+        var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        hexSanitized = hexSanitized.replacingOccurrences(of: "#", with: "")
+        var rgb: UInt64 = 0
+        guard Scanner(string: hexSanitized).scanHexInt64(&rgb) else { return nil }
+        let red = Double((rgb & 0xFF0000) >> 16) / 255.0
+        let green = Double((rgb & 0x00FF00) >> 8) / 255.0
+        let blue = Double(rgb & 0x0000FF) / 255.0
+        self.init(red: red, green: green, blue: blue)
+    }
+
+    var hex: String {
+        guard let c = UIColor(self).cgColor.components, c.count >= 3 else { return "#000000" }
+        let r = Int(c[0] * 255), g = Int(c[1] * 255), b = Int(c[2] * 255)
+        return String(format: "#%02X%02X%02X", r, g, b)
+    }
+}
+
+// MARK: - TraceCard (iOS 15 replacement for Charts)
+
+struct TraceCard: View {
     let title: String
     let color: Color
     let workout: Workout
     let samples: [Workout.Sample]
-    /// Along the distance, or the time for a workout in one place.
     let isDistance: Bool
     var startsAtZero = false
-    /// Keeps a flat route looking flat.
     var smallestSpan = 1.0
     var isFilled = false
     @Binding var touched: Int?
@@ -399,7 +451,9 @@ private struct TraceCard: View {
 
     var body: some View {
         let shown = thinned
-        let current = touched.flatMap { index in samples.min { abs($0.index - index) < abs($1.index - index) } }
+        let current = touched.flatMap { index in
+            samples.min { abs($0.index - index) < abs($1.index - index) }
+        }
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.headline)
@@ -409,47 +463,8 @@ private struct TraceCard: View {
                     Text(position(current)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-            Chart {
-                ForEach(shown) { sample in
-                    if isFilled {
-                        AreaMark(
-                            x: .value("Position", x(sample)), yStart: .value(title, range.lowerBound),
-                            yEnd: .value(title, sample.value)
-                        )
-                        .foregroundStyle(color.opacity(0.2))
-                    }
-                    LineMark(x: .value("Position", x(sample)), y: .value(title, sample.value))
-                        .foregroundStyle(color)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                }
-                if let current {
-                    RuleMark(x: .value("Position", x(current))).foregroundStyle(Color.secondary.opacity(0.5))
-                    PointMark(x: .value("Position", x(current)), y: .value(title, current.value))
-                        .foregroundStyle(color).symbolSize(70)
-                }
-            }
-            .chartYScale(domain: range)
-            .chartXScale(domain: 0...max(x(samples[samples.count - 1]), 0.01))
-            .chartXSelection(value: selection)
-            .chartYAxis {
-                AxisMarks(values: .automatic(desiredCount: 3)) { value in
-                    AxisGridLine()
-                    AxisValueLabel {
-                        if let number = value.as(Double.self) { Text(shortened(text(number))) }
-                    }
-                }
-            }
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine()
-                    AxisValueLabel {
-                        if let number = value.as(Double.self) {
-                            Text(isDistance ? number.formatted() : "\(number.formatted()) min")
-                        }
-                    }
-                }
-            }
-            .frame(height: 130)
+            SimpleTraceChart(samples: shown, color: color, isFilled: isFilled, range: range)
+                .frame(height: 130)
             if isDistance { Text(units.name).font(.caption2).foregroundStyle(.secondary) }
         }
         .card()
@@ -463,18 +478,15 @@ private struct TraceCard: View {
         isDistance ? "\(units.distance(sample.distance)) \(units.name)" : workout.points[sample.index].time.clock
     }
 
-    /// "5:32 /km" to "5:32": the unit is already in the number above.
     private func shortened(_ text: String) -> String { text.split(separator: " ").first.map(String.init) ?? text }
 
     private var range: ClosedRange<Double> {
-        // Standing at a crossing would squeeze everything else together
         let values = samples.map(\.value).sorted()
         let low = startsAtZero ? 0 : values[values.count / 50], high = values[values.count - 1]
         let space = max((high - low) * 0.08, (smallestSpan - (high - low)) / 2, 0.01)
         return (startsAtZero ? 0 : low - space)...(high + space)
     }
 
-    /// No more than a screen can show.
     private var thinned: [Workout.Sample] {
         let step = max(samples.count / 240, 1)
         let limits = range
@@ -484,35 +496,80 @@ private struct TraceCard: View {
             return sample
         }
     }
+}
 
-    private var selection: Binding<Double?> {
-        Binding(get: { nil }, set: { position in
-            touched = position.flatMap { position in
-                samples.min { abs(x($0) - position) < abs(x($1) - position) }?.index
+struct SimpleTraceChart: View {
+    let samples: [Workout.Sample]
+    let color: Color
+    let isFilled: Bool
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            guard !samples.isEmpty else { return }
+
+            Path { path in
+                for (index, sample) in samples.enumerated() {
+                    let x = CGFloat(index) / CGFloat(max(samples.count - 1, 1)) * width
+                    let y = height * 0.9 - CGFloat((sample.value - range.lowerBound) / (range.upperBound - range.lowerBound)) * height * 0.8
+                    if index == 0 { path.move(to: CGPoint(x: x, y: y)) }
+                    else { path.addLine(to: CGPoint(x: x, y: y)) }
+                }
             }
-        })
+            .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+
+            if isFilled {
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: height * 0.9))
+                    for (index, sample) in samples.enumerated() {
+                        let x = CGFloat(index) / CGFloat(max(samples.count - 1, 1)) * width
+                        let y = height * 0.9 - CGFloat((sample.value - range.lowerBound) / (range.upperBound - range.lowerBound)) * height * 0.8
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                    path.addLine(to: CGPoint(x: width, y: height * 0.9))
+                    path.closeSubpath()
+                }
+                .fill(color.opacity(0.2))
+            }
+        }
     }
 }
 
-// MARK: - Sharing
+// MARK: - Sharing (replaces ShareLink)
 
-/// Made ahead, so the share sheet opens at once.
 @MainActor
 struct ShareFiles {
     var picture: Image?
-    var gpx: URL?
 
-    init(_ workout: Workout, name: String) async {
+    init(workout: Workout, name: String) async {
         let map = await RouteMap.picture(of: workout, size: CGSize(width: 360, height: 300), scale: 3, dark: false)
-        let renderer = ImageRenderer(content: SharePicture(workout: workout, name: name, map: map))
-        renderer.scale = 3
-        picture = renderer.uiImage.map { Image(uiImage: $0) }
+        if #available(iOS 16.0, *) {
+            let renderer = ImageRenderer(content: SharePicture(workout: workout, name: name, map: map))
+            renderer.scale = 3
+            picture = renderer.uiImage.map { Image(uiImage: $0) }
+        }
         guard workout.hasRoute else { return }
         let safe = name.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
-        let file = FileManager.default.temporaryDirectory.appending(path: "\(safe).gpx")
-        if (try? Data(workout.gpx(name: name).utf8).write(to: file)) != nil { gpx = file }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(safe).gpx")
+        _ = try? Data(workout.gpx(name: name).utf8).write(to: file)
     }
 }
+
+// MARK: - ActivityViewController (replaces ShareLink)
+
+struct ActivityViewController: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - SharePicture
 
 private struct SharePicture: View {
     let workout: Workout, name: String, map: UIImage?
@@ -520,7 +577,9 @@ private struct SharePicture: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let map { Image(uiImage: map).resizable().scaledToFill().frame(width: 360, height: 300).clipped() }
+            if let map {
+                Image(uiImage: map).resizable().scaledToFill().frame(width: 360, height: 300).clipped()
+            }
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Image(systemName: workout.sport.symbol).foregroundStyle(workout.sport.color)
@@ -545,5 +604,30 @@ private struct SharePicture: View {
         .frame(width: 360)
         .background(.white)
         .environment(\.colorScheme, .light)
+    }
+}
+
+// MARK: - RouteMapView.colors (static helper)
+
+extension RouteMapView {
+    static func colors(for workout: Workout, coloring: RouteColoring, maxHeartRate: Int) -> [Color] {
+        let plain = [Color](repeating: Color(RouteMap.lineColor), count: workout.points.count)
+        switch coloring {
+        case .plain: return plain
+        case .heartRate:
+            return workout.points.map {
+                $0.heartRate > 0 ? HeartZone.colors[HeartZone.index(of: $0.heartRate, max: maxHeartRate)] : .gray
+            }
+        case .pace:
+            let speeds = workout.speeds()
+            let sorted = speeds.map(\.value).sorted()
+            guard sorted.count > 5 else { return plain }
+            let limits = (1..<paceColors.count).map { sorted[sorted.count * $0 / paceColors.count] }
+            var colors = [Color](repeating: paceColors[0], count: workout.points.count)
+            for speed in speeds {
+                colors[speed.index] = paceColors[limits.lastIndex { speed.value >= $0 }.map { $0 + 1 } ?? 0]
+            }
+            return colors
+        }
     }
 }
