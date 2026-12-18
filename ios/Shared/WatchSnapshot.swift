@@ -17,7 +17,7 @@ struct WatchSnapshot: Codable, Equatable {
     static let example = WatchSnapshot(battery: 82, isOnWrist: true, isRecording: true, updatedAt: .now)
 
     private static var file: URL {
-        (Signing.groupContainer ?? .applicationSupportDirectory).appending(path: "watch.json")
+        (Signing.groupContainer ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!).appendingPathComponent("watch.json")
     }
 
     static func load() -> WatchSnapshot? {
