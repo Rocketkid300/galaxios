@@ -24,7 +24,7 @@ struct TrainingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: TrainingSnapshot.widgetKind, provider: TrainingProvider()) { entry in
             TrainingView(training: entry.training, now: entry.date)
-                .background(Color(.background))
+                .background(Color(uiColor: .systemBackground))
         }
         .configurationDisplayName("Training")
         .description("Your workouts of the last seven days.")
