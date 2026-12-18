@@ -41,7 +41,7 @@ struct StepsWidgetView: View {
                     .trim(from: 0, to: CGFloat(progress))
                     .stroke(Color.move, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(entry.steps, format: .number.notation(.compactName)).font(.system(size: 10, weight: .bold, design: .rounded))
+                Text(entry.steps, format: .number.notation(.compactName)).font(.system(size: 10, design: .rounded)).fontWeight(.bold)
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
@@ -65,6 +65,6 @@ struct StepsWidget: Widget {
         }
         .configurationDisplayName("Steps")
         .description("Today's steps from your Galaxy Watch, and how far your goal is.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall])
     }
 }
