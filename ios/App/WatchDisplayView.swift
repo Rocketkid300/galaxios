@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The watch's display and sound settings, as the watch last sent them. A missing value is one
-/// Galaxios may not change on this watch.
+// The watch's display and sound settings, as the watch last sent them. A missing value is one
+// Galaxios may not change on this watch.
 struct WatchDisplay: Equatable {
     var values: [String: Any] = [:]
 
@@ -17,7 +17,7 @@ struct WatchDisplay: Equatable {
     }
 }
 
-/// Display and Sound on the watch, as Galaxy Wearable has them.
+// Display and Sound on the watch, as Galaxy Wearable has them.
 struct WatchDisplayView: View {
     @EnvironmentObject private var companion: Companion
     @EnvironmentObject private var link: WatchLink
@@ -97,6 +97,8 @@ struct WatchDisplayView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+            }
+
             if display.isEmpty {
                 EmptyPlaceholderView(
                     title: "Watch Not Connected",
@@ -104,6 +106,7 @@ struct WatchDisplayView: View {
                     description: "The watch's settings show up here when it's connected."
                 ) { EmptyView() }
             }
+        }
     }
 
     private func bool(_ key: String, _ value: Bool) -> Binding<Bool> {
