@@ -84,7 +84,7 @@ struct ReadingsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: ReadingsSnapshot.widgetKind, provider: ReadingsProvider()) { entry in
             ReadingsWidgetView(entry: entry)
-                .background(Color(.background))
+                .background(Color(uiColor: .systemBackground))
         }
         .configurationDisplayName("Watch Health")
         .description("Your latest measurements from the watch.")
