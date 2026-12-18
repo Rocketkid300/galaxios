@@ -542,6 +542,8 @@ struct SimpleTraceChart: View {
 @MainActor
 struct ShareFiles {
     var picture: Image?
+
+    init(workout: Workout, name: String) async {
         let map = await RouteMap.picture(of: workout, size: CGSize(width: 360, height: 300), scale: 3, dark: false)
         if #available(iOS 16.0, *) {
             let renderer = ImageRenderer(content: SharePicture(workout: workout, name: name, map: map))
@@ -549,12 +551,9 @@ struct ShareFiles {
             picture = renderer.uiImage.map { Image(uiImage: $0) }
         }
         guard workout.hasRoute else { return }
-        renderer.scale = 3
-        picture = renderer.uiImage.map { Image(uiImage: $0) }
-        guard workout.hasRoute else { return }
         let safe = name.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(safe).gpx")
-        if (try? Data(workout.gpx(name: name).utf8).write(to: file)) != nil { gpx = file }
+        _ = try? Data(workout.gpx(name: name).utf8).write(to: file)
     }
 }
 
