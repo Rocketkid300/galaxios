@@ -42,7 +42,7 @@ struct BatteryWidgetView: View {
                     .trim(from: 0, to: CGFloat(level))
                     .stroke(Color.green, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(percent).font(.system(size: 10, weight: .bold, design: .rounded))
+                Text(percent).font(.system(size: 10, design: .rounded)).fontWeight(.bold)
             }
         case .accessoryRectangular:
             HStack(spacing: 8) {
