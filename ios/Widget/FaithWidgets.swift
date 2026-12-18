@@ -280,7 +280,7 @@ struct PrayerWidgetView: View {
         return VStack(alignment: .leading, spacing: large ? 8 : 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(next.name.title) in").font(.system(size: 14)).fontWeight(.semibold)
-                Text("\(Int(next.date.timeIntervalSinceNow / 60)) min").font(.system(size: 14)).fontWeight(.semibold, design: .rounded)
+                Text("\(Int(next.date.timeIntervalSinceNow / 60)) min").font(.system(size: 14, design: .rounded)).fontWeight(.semibold)
                     .foregroundStyle(Color(red: 0.93, green: 0.82, blue: 0.55))
                 Spacer(minLength: 4)
                 Text(entry.settings.place).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
@@ -292,7 +292,7 @@ struct PrayerWidgetView: View {
                         Text(row.name.title).font(.system(size: 17)).fontWeight(isNext ? .bold : .regular)
                         Spacer()
                         Text(row.name.arabic).font(.system(size: 15)).foregroundStyle(.white.opacity(0.6))
-                        Text(time(row.date)).font(.system(size: 17)).fontWeight(isNext ? .bold : .regular, design: .rounded)
+                        Text(time(row.date)).font(.system(size: 17, design: .rounded)).fontWeight(isNext ? .bold : .regular)
                             .frame(width: 92, alignment: .trailing)
                     }
                     .padding(.horizontal, 10)
