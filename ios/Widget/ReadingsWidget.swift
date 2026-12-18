@@ -6,7 +6,6 @@ struct ReadingsEntry: TimelineEntry {
     let readings: ReadingsSnapshot?
 }
 
-/// The app reloads it with every new reading.
 struct ReadingsProvider: TimelineProvider {
     func placeholder(in context: Context) -> ReadingsEntry { ReadingsEntry(date: .now, readings: .example) }
 
@@ -25,7 +24,6 @@ struct ReadingsWidgetView: View {
 
     private var items: [ReadingsSnapshot.Item] {
         let all = entry.readings?.items ?? []
-        // The everyday ones first
         let order = ["heart", "oxygen", "night", "hrv", "skin", "ecg", "body", "breathe", "sweat"]
         return all.sorted { (order.firstIndex(of: $0.kind) ?? 99) < (order.firstIndex(of: $1.kind) ?? 99) }
     }
@@ -44,7 +42,6 @@ struct ReadingsWidgetView: View {
                         Label(item.headline, systemImage: item.symbol).font(.caption).lineLimit(1)
                     }
                 }
-                .widgetAccentable()
             case .accessoryInline:
                 if let first = items.first { Label(first.headline, systemImage: first.symbol) }
             default:
@@ -55,7 +52,7 @@ struct ReadingsWidgetView: View {
                                 .foregroundStyle(color(item.kind))
                                 .frame(width: 18)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.headline).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text(item.headline).font(.subheadline).fontWeight(.semibold).lineLimit(1)
                                 if family != .systemSmall {
                                     Text("\(item.title), \(item.date.formatted(.relative(presentation: .named)))")
                                         .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -87,10 +84,10 @@ struct ReadingsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: ReadingsSnapshot.widgetKind, provider: ReadingsProvider()) { entry in
             ReadingsWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .background(Color(.background))
         }
         .configurationDisplayName("Watch Health")
         .description("Your latest measurements from the watch.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
