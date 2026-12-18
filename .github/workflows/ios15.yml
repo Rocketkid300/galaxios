@@ -1,11 +1,12 @@
 name: Build iOS 15 IPA
 
 on:
-permissions:
-  contents: read
   push:
     branches: [ios15-backport]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ios15-${{ github.ref }}
