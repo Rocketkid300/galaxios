@@ -160,11 +160,11 @@ struct ReadingHistoryView: View {
             }
             Section {
                 if all.isEmpty { Text("Nothing yet").foregroundStyle(.secondary) }
-                ForEach(all) { reading in
+                ForEach(all, id: .id) { reading in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(reading.headline).font(.body.weight(.semibold))
-                            Text([reading.detail, reading.date.formatted(date: .abbreviated, time: .shortened)])
+                            Text([reading.detail, reading.date.formatted(date: .abbreviated, time: .shortened)].compactMap { $0 }.joined(separator: " · "))
                                 .compactMap { $0 }.joined(separator: " · ")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
