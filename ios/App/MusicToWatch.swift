@@ -32,13 +32,13 @@ final class MusicToWatch: ObservableObject {
             return
         }
         // Copies, as Files lends the originals only while they're being picked
-        let folder = FileManager.default.temporaryDirectory.appending(path: "ToWatch", directoryHint: .isDirectory)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ToWatch")
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let files: [URL] = picked.compactMap { url in
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let copy = folder.appending(path: url.lastPathComponent)
+            let copy = folder.appendingPathComponent(url.lastPathComponent)
             return (try? FileManager.default.copyItem(at: url, to: copy)) != nil ? copy : nil
         }
         guard !files.isEmpty else {
@@ -66,7 +66,7 @@ final class MusicToWatch: ObservableObject {
                 }
             }
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(30 * 60))
+                try? await Task.sleep(nanoseconds: 30 * 60 * 1_000_000_000)
                 guard !Task.isCancelled else { return }
                 self?.stop()
             }
@@ -97,7 +97,7 @@ final class MusicToWatch: ObservableObject {
         server = nil
         timeout?.cancel()
         if !keepState, isBusy { state = .idle }
-        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appending(path: "ToWatch"))
+        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("ToWatch"))
     }
 
     /// The iPhone's address on the Wi-Fi.
