@@ -228,7 +228,7 @@ struct RemoteCameraView: View {
             .padding(.vertical)
         }
         .environment(\.colorScheme, .dark)
-        .onChange(of: camera.flashes, perform: {
+        .onChange(of: camera.flashes, perform: { _ in
             isFlashing = true
             withAnimation(.easeOut(duration: 0.4)) { isFlashing = false }
         })
