@@ -165,8 +165,6 @@ struct WatchPlaceView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { place.askToLocate() }
     }
-}
-
     private func footer(_ spot: WatchPlace.Spot) -> String {
         let when = spot.at.formatted(.relative(presentation: .named))
         let now = link.link == .connected && !place.isLeftBehind
