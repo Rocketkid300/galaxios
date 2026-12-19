@@ -35,7 +35,8 @@ struct MetricView: View {
                         Text(shown.map(title) ?? summaryTitle).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(shown.map { summary([$0], isOne: true) } ?? summary(values))
-                                .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                                .font(.system(.largeTitle, design: .rounded))
+                                .fontWeight(.semibold)
                             Text(metric.unit).font(.headline).foregroundStyle(.secondary)
                         }
                     }
@@ -54,23 +55,38 @@ struct MetricView: View {
     }
 
     @ViewBuilder private var trends: some View {
-        let recent = link.archive.weeklyAverage(metric, ago: 1), before = link.archive.weeklyAverage(metric, ago: 8)
+        let recent = link.archive.weeklyAverage(metric, ago: 1)
+        let before = link.archive.weeklyAverage(metric, ago: 8)
         if let recent {
             Section {
-                HStack { Text("Resting Rate, Last 7 Days").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(recent)).font(.caption) }
+                HStack {
+                    Text("Resting Rate, Last 7 Days").foregroundStyle(.secondary).font(.caption)
+                    Spacer()
+                    Text(text(recent)).font(.caption)
+                }
                 if let before {
-                    HStack { Text("7 Days Before").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(before)).font(.caption) }
+                    HStack {
+                        Text("7 Days Before").foregroundStyle(.secondary).font(.caption)
+                        Spacer()
+                        Text(text(before)).font(.caption)
+                    }
                     if before > 0 {
                         let change = (recent - before) / before
-                        HStack { Text("Change").foregroundStyle(.secondary).font(.caption); Spacer(); TextChangePlaceholder {
-                            let symbol = abs(change) < 0.005 ? "equal" : change > 0 ? "arrow.up" : "arrow.down"
+                        let symbol = abs(change) < 0.005 ? "equal" : change > 0 ? "arrow.up" : "arrow.down"
+                        HStack {
+                            Text("Change").foregroundStyle(.secondary).font(.caption)
+                            Spacer()
                             Text("\(Image(systemName: symbol)) \(abs(change).formatted(.number.precision(.fractionLength(0))))")
                         }
                     }
                 }
                 if metric == .steps {
                     let days = link.archive.daily(.steps, days: 7, ago: 1)
-                    HStack { Text("Goal Reached").foregroundStyle(.secondary).font(.caption); Spacer(); Text("\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days").font(.caption) }
+                    HStack {
+                        Text("Goal Reached").foregroundStyle(.secondary).font(.caption)
+                        Spacer()
+                        Text("\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days").font(.caption)
+                    }
                 }
             } header: {
                 Text("Trends")
@@ -192,7 +208,8 @@ struct WatchDetailsView: View {
                     BatteryRing(battery: link.watch?.battery, isCharging: link.watch?.isCharging ?? false, lineWidth: 11)
                         .frame(width: 130, height: 130)
                     Text(link.watch?.battery.map { "\($0)%" } ?? "--")
-                        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                        .font(.system(.largeTitle, design: .rounded))
+                        .fontWeight(.semibold)
                     Text(link.link.text).font(.subheadline).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
