@@ -24,13 +24,13 @@ struct SmallBatteryView: View {
             Spacer(minLength: 8)
             if let battery = watch?.battery {
                 Text(battery, format: .percent)
-                    .font(.system(.title, design: .rounded))
-                    .fontWeight(.semibold)
+                    .font(.system(.title, design: .rounded).weight(
+                    .semibold))
 
             } else {
                 Text("--")
-                    .font(.system(.title, design: .rounded))
-                    .fontWeight(.semibold)
+                    .font(.system(.title, design: .rounded).weight(
+                    .semibold))
             }
             Text(watch.map { $0.caption(at: now) } ?? "Open Galaxios")
                 .font(.footnote)
@@ -72,8 +72,8 @@ struct TrainingView: View {
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(distances.reduce(0, +), format: .number.precision(.fractionLength(1)))
-                        .font(.system(.largeTitle, design: .rounded))
-                        .fontWeight(.semibold)
+                        .font(.system(.largeTitle, design: .rounded).weight(
+                        .semibold))
                     Text(training?.unit ?? "km").font(.headline).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
@@ -120,8 +120,8 @@ struct SmallStepsView: View {
             .frame(width: 62, height: 62)
             Spacer(minLength: 8)
             Text(steps, format: .number)
-                .font(.system(.title, design: .rounded))
-                .fontWeight(.semibold)
+                .font(.system(.title, design: .rounded).weight(
+                .semibold))
 
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
