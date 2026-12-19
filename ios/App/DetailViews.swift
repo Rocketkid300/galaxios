@@ -1,7 +1,9 @@
-import Charts
 import SwiftUI
 
-/// One kind of data over a day, a week or a month.
+// iOS 15 backport: no Charts. Replaced with custom bar/line views using GeometryReader + Path.
+
+// MARK: - MetricView
+
 struct MetricView: View {
     enum Period: String, CaseIterable, Identifiable {
         case day = "D", week = "W", month = "M"
@@ -11,7 +13,6 @@ struct MetricView: View {
     @EnvironmentObject private var link: WatchLink
     @EnvironmentObject private var companion: Companion
     @State private var period: Period
-    /// Where the finger is on the chart.
     @State private var touched: Date?
     let metric: Metric
 
@@ -27,7 +28,6 @@ struct MetricView: View {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
                     Picker("Period", selection: $period) {
-                        // A night is one block: hours of one day say nothing about it
                         ForEach(Period.allCases.filter { metric != .sleep || $0 != .day }) { Text($0.rawValue) }
                     }
                     .pickerStyle(.segmented)
@@ -39,7 +39,7 @@ struct MetricView: View {
                             Text(metric.unit).font(.headline).foregroundStyle(.secondary)
                         }
                     }
-                    chart(values).frame(height: 240)
+                    SimpleChart(values: values, metric: metric, touched: $touched).frame(height: 240)
                 }
                 .padding(.vertical, 8)
             } footer: {
@@ -53,25 +53,24 @@ struct MetricView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// This week next to the one before. Today isn't over yet, so it doesn't count.
     @ViewBuilder private var trends: some View {
         let recent = link.archive.weeklyAverage(metric, ago: 1), before = link.archive.weeklyAverage(metric, ago: 8)
         if let recent {
             Section {
-                LabeledContent(metric == .heartRate ? "Resting Rate, Last 7 Days" : "Last 7 Days", value: text(recent))
+                HStack { Text("Resting Rate, Last 7 Days").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(recent)).font(.caption) }
                 if let before {
-                    LabeledContent("7 Days Before", value: text(before))
+                    HStack { Text("7 Days Before").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(before)).font(.caption) }
                     if before > 0 {
                         let change = (recent - before) / before
-                        LabeledContent("Change") {
+                        HStack { Text("Change").foregroundStyle(.secondary).font(.caption); Spacer(); TextChangePlaceholder {
                             let symbol = abs(change) < 0.005 ? "equal" : change > 0 ? "arrow.up" : "arrow.down"
-                            Text("\(Image(systemName: symbol)) \(abs(change).formatted(.percent.precision(.fractionLength(0))))")
+                            Text("\(Image(systemName: symbol)) \(abs(change).formatted(.number.precision(.fractionLength(0))))")
                         }
                     }
                 }
                 if metric == .steps {
                     let days = link.archive.daily(.steps, days: 7, ago: 1)
-                    LabeledContent("Goal Reached", value: "\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days")
+                    HStack { Text("Goal Reached").foregroundStyle(.secondary).font(.caption); Spacer(); Text("\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days").font(.caption) }
                 }
             } header: {
                 Text("Trends")
@@ -118,52 +117,60 @@ struct MetricView: View {
         return metric.text(period == .day || isOne ? total : total / Double(values.count))
     }
 
-    /// The whole period, so empty hours and days show as gaps.
     private var domain: ClosedRange<Date> {
         let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
         let end = calendar.date(byAdding: .day, value: 1, to: today)!
         let days = period == .day ? 0 : period == .week ? 6 : 29
         return calendar.date(byAdding: .day, value: -days, to: today)!...end
     }
+}
 
-    private func chart(_ values: [ChartValue]) -> some View {
-        Chart {
-            ForEach(values) { value in
-                BarMark(
-                    x: .value("Time", value.date, unit: period == .day ? .hour : .day),
-                    // A single heart rate still needs some height to be seen
-                    yStart: .value("Low", metric == .heartRate ? value.low - 1 : 0),
-                    yEnd: .value("High", metric == .heartRate ? value.high + 1 : value.high),
-                    width: .ratio(metric == .heartRate ? 0.45 : 0.7)
-                )
-                .foregroundStyle(metric.color.gradient)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+// MARK: - SimpleChart (iOS 15 replacement for Charts)
+
+struct SimpleChart: View {
+    let values: [ChartValue]
+    let metric: Metric
+    @Binding var touched: Date?
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            guard !values.isEmpty else {
+                Text("No Data").font(.headline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                return
             }
-            if metric == .steps, period != .day {
-                RuleMark(y: .value("Goal", companion.stepGoal))
-                    .foregroundStyle(.secondary)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-            }
-        }
-        .chartXSelection(value: $touched)
-        .chartXScale(domain: domain)
-        .chartYScale(domain: .automatic(includesZero: metric != .heartRate))
-        .chartXAxis {
-            switch period {
-            case .day:
-                AxisMarks(values: .stride(by: .hour, count: 6)) {
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour())
+
+            let dates = values.map(\.date)
+            let dateRange = dates.min()! ... dates.max()!
+            let lowValues = values.map(\.low)
+            let highValues = values.map(\.high)
+            let yLow = lowValues.min() ?? 0
+            let yHigh = highValues.max() ?? 1
+            let yRange = yLow ... max(yHigh, yLow + 1)
+
+            ZStack {
+                // Bars
+                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                    let x = CGFloat(index) / CGFloat(max(values.count - 1, 1)) * width
+                    let barWidth = width / CGFloat(values.count) * 0.7
+                    let yBottom = height * 0.9
+                    let yTop = height * 0.9 - CGFloat((value.high - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(metric.color.gradient)
+                        .frame(width: barWidth, height: max(yBottom - yTop, 2))
+                        .position(x: x + barWidth / 2, y: (yTop + yBottom) / 2)
                 }
-            case .week:
-                AxisMarks(values: .stride(by: .day)) {
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.weekday(.abbreviated), centered: true)
-                }
-            case .month:
-                AxisMarks(values: .stride(by: .day, count: 7)) {
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+
+                // Goal line for steps
+                if metric == .steps {
+                    let goalY = height * 0.9 - CGFloat((Double(companion.stepGoal) - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: goalY))
+                        path.addLine(to: CGPoint(x: width, y: goalY))
+                    }
+                    .stroke(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }
         }
@@ -173,7 +180,8 @@ struct MetricView: View {
     }
 }
 
-/// Everything the watch says about itself.
+// MARK: - WatchDetailsView
+
 struct WatchDetailsView: View {
     @EnvironmentObject private var link: WatchLink
 
@@ -198,7 +206,7 @@ struct WatchDetailsView: View {
                 row("Power Saving", onOff(link.watch?.isBatterySaverOn))
                 row("Recording Health", onOff(link.watch?.isRecording))
                 row("Battery Temperature", link.details?.batteryC.map { "\(Int($0.rounded())) °C" })
-                row("Last Update", link.watch.map { $0.updatedAt.formatted(.relative(presentation: .named)) })
+                row("Last Update", link.watch.map { relativeDate($0.updatedAt) })
             }
             Section {
                 row("Model", link.details?.model)
@@ -224,7 +232,7 @@ struct WatchDetailsView: View {
     private var storage: String? {
         guard let free = link.details?.freeMB, let total = link.details?.totalMB else { return nil }
         func size(_ megabytes: Int) -> String {
-            (Int64(megabytes) * 1_048_576).formatted(.byteCount(style: .file))
+            byteCountFormatter.string(fromByteCount: Int64(megabytes) * 1_048_576)
         }
         return "\(size(free)) of \(size(total))"
     }
@@ -233,6 +241,25 @@ struct WatchDetailsView: View {
     private func onOff(_ value: Bool?) -> String? { value.map { $0 ? "On" : "Off" } }
 
     private func row(_ title: String, _ value: String?) -> some View {
-        LabeledContent(title, value: value ?? "--")
+        HStack { Text(title).foregroundStyle(.secondary).font(.caption); Spacer(); Text(value ?? "--").font(.caption) }
+    }
+
+    private func relativeDate(_ date: Date) -> String {
+        relativeFormatter.localizedString(for: date, relativeTo: .now)
     }
 }
+
+// MARK: - Shared formatters
+
+private let relativeFormatter: RelativeDateTimeFormatter = {
+    let f = RelativeDateTimeFormatter()
+    f.dateTimeStyle = .named
+    return f
+}()
+
+private let byteCountFormatter: ByteCountFormatter = {
+    let f = ByteCountFormatter()
+    f.allowedUnits = [.useBytes, .useKB, .useMB, .useGB]
+    f.countStyle = .file
+    return f
+}()
