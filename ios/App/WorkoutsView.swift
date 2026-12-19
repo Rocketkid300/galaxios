@@ -354,7 +354,6 @@ class MapViewDelegate: NSObject, MKMapViewDelegate {
         return MKOverlayRenderer()
     }
 }
-}
 
 // MARK: - SimpleBarChart (iOS 15 replacement for Charts)
 
