@@ -57,12 +57,12 @@ struct MetricView: View {
         let recent = link.archive.weeklyAverage(metric, ago: 1), before = link.archive.weeklyAverage(metric, ago: 8)
         if let recent {
             Section {
-                LabeledContent(metric == .heartRate ? "Resting Rate, Last 7 Days" : "Last 7 Days", value: text(recent))
+                HStack { Text("Resting Rate, Last 7 Days").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(recent)).font(.caption) }
                 if let before {
-                    LabeledContent("7 Days Before", value: text(before))
+                    HStack { Text("7 Days Before").foregroundStyle(.secondary).font(.caption); Spacer(); Text(text(before)).font(.caption) }
                     if before > 0 {
                         let change = (recent - before) / before
-                        LabeledContent("Change") {
+                        HStack { Text("Change").foregroundStyle(.secondary).font(.caption); Spacer(); TextChangePlaceholder {
                             let symbol = abs(change) < 0.005 ? "equal" : change > 0 ? "arrow.up" : "arrow.down"
                             Text("\(Image(systemName: symbol)) \(abs(change).formatted(.number.precision(.fractionLength(0))))")
                         }
@@ -70,7 +70,7 @@ struct MetricView: View {
                 }
                 if metric == .steps {
                     let days = link.archive.daily(.steps, days: 7, ago: 1)
-                    LabeledContent("Goal Reached", value: "\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days")
+                    HStack { Text("Goal Reached").foregroundStyle(.secondary).font(.caption); Spacer(); Text("\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days").font(.caption) }
                 }
             } header: {
                 Text("Trends")
@@ -241,7 +241,7 @@ struct WatchDetailsView: View {
     private func onOff(_ value: Bool?) -> String? { value.map { $0 ? "On" : "Off" } }
 
     private func row(_ title: String, _ value: String?) -> some View {
-        LabeledContent(title, value: value ?? "--")
+        HStack { Text(title).foregroundStyle(.secondary).font(.caption); Spacer(); Text(value ?? "--").font(.caption) }
     }
 
     private func relativeDate(_ date: Date) -> String {
