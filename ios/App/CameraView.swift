@@ -98,7 +98,7 @@ final class RemoteCamera: NSObject, ObservableObject {
         }
         for output in [photos, frames] as [AVCaptureOutput] {
             guard let connection = output.connection(with: .video) else { continue }
-            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            if #available(iOS 17.0, *) { if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 } }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = position == .front
@@ -203,7 +203,7 @@ struct RemoteCameraView: View {
             Color.black.ignoresSafeArea()
             switch camera.state {
             case .notAllowed:
-                ContentUnavailableView {
+                EmptyViewPlaceholder {
                     Label("Camera Not Allowed", systemImage: "camera.fill")
                 } description: {
                     Text("Allow the camera for Galaxios in Settings.")
@@ -211,7 +211,7 @@ struct RemoteCameraView: View {
                     Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                 }
             case .unavailable:
-                ContentUnavailableView("No Camera", systemImage: "camera.fill")
+                EmptyViewPlaceholder2(title: "No Camera", systemImage: "camera.fill")
             default:
                 CameraPreview(session: camera.session).ignoresSafeArea()
             }
@@ -228,7 +228,7 @@ struct RemoteCameraView: View {
             .padding(.vertical)
         }
         .environment(\.colorScheme, .dark)
-        .onChange(of: camera.flashes) {
+        .onChange(of: camera.flashes, perform: {
             isFlashing = true
             withAnimation(.easeOut(duration: 0.4)) { isFlashing = false }
         }
@@ -298,7 +298,7 @@ final class VideoRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     private var hasStarted = false
 
     func start() {
-        url = FileManager.default.temporaryDirectory.appending(path: "Galaxios \(UUID().uuidString).mov")
+        url = FileManager.default.temporaryDirectory.appendingPathComponent("Galaxios \(UUID().uuidString).mov")
         writer = nil
         hasStarted = false
         isRecording = true
@@ -359,5 +359,40 @@ final class VideoRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         }
         self.writer = writer
         self.video = video
+    }
+}
+
+// iOS 15 replacement for ContentUnavailableView (iOS 16+)
+struct EmptyViewPlaceholder<Title: View, Description: View, Actions: View>: View {
+    let title: Title
+    let description: Description
+    let actions: Actions
+
+    init(@ViewBuilder title: () -> Title, @ViewBuilder description: () -> Description, @ViewBuilder actions: () -> Actions) {
+        self.title = title()
+        self.description = description()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            title.font(.headline)
+            description.font(.subheadline).foregroundStyle(.secondary)
+            actions
+        }
+        .padding()
+    }
+}
+
+struct EmptyViewPlaceholder2: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: systemImage).font(.title2).foregroundStyle(.secondary)
+            Text(title).font(.headline).foregroundStyle(.secondary)
+        }
+        .padding()
     }
 }
