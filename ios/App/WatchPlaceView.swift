@@ -56,16 +56,3 @@ struct MKMapViewPlaceView: UIViewRepresentable {
         map.addAnnotation(annotation)
     }
 }
-
-extension MKMapViewPlaceView: MKMapViewDelegate {
-    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-        if let circle = overlay as? MKCircle {
-            let renderer = MKCircleRenderer(circle: circle)
-            renderer.fillColor = UIColor.blue.withAlphaComponent(0.15)
-            renderer.strokeColor = UIColor.blue
-            renderer.lineWidth = 1
-            return renderer
-        }
-        return MKOverlayRenderer()
-    }
-}
