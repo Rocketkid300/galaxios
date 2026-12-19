@@ -1,12 +1,54 @@
 import SwiftUI
-import PhotosUI
+import UIKit
 import UniformTypeIdentifiers
+
+// iOS 15 backport: no PhotosPicker / Transferable. Use UIImagePickerController instead.
+struct PhotoPicker: UIViewControllerRepresentable {
+    var onImage: (Data) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .photoLibrary
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ picker: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onImage: onImage)
+    }
+
+    final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
+        let onImage: (Data) -> Void
+        init(onImage: @escaping (Data) -> Void) { self.onImage = onImage }
+
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            picker.dismiss(animated: true)
+            guard let image = info[.originalImage] as? UIImage,
+                  let data = image.jpegData(compressionQuality: 0.8) else { return }
+            onImage(data)
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            picker.dismiss(animated: true)
+        }
+    }
+}
+
+// Simple relative date formatter for iOS 15 (replaces .formatted(.relative(presentation: .named)))
+private let relativeFormatter: RelativeDateTimeFormatter = {
+    let f = RelativeDateTimeFormatter()
+    f.dateTimeStyle = .named
+    return f
+}()
 
 struct HomeView: View {
     @EnvironmentObject private var link: WatchLink
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     WatchCard()
@@ -18,10 +60,10 @@ struct HomeView: View {
                         .padding(.top, 8)
                     ActivityCard()
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                        NavigationLink(value: Metric.heartRate) { MetricCard(metric: .heartRate) }
-                        NavigationLink(value: Metric.heartRate) { RestingCard() }
-                        NavigationLink(value: Metric.sleep) { MetricCard(metric: .sleep) }
-                        NavigationLink(value: Metric.energy) { MetricCard(metric: .energy) }
+                        NavigationLink(destination: MetricView(metric: .heartRate)) { MetricCard(metric: .heartRate) }
+                        NavigationLink(destination: MetricView(metric: .heartRate)) { RestingCard() }
+                        NavigationLink(destination: MetricView(metric: .sleep)) { MetricCard(metric: .sleep) }
+                        NavigationLink(destination: MetricView(metric: .energy)) { MetricCard(metric: .energy) }
                     }
                     .buttonStyle(.plain)
                     HealthCard(health: link.health)
@@ -32,14 +74,11 @@ struct HomeView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Summary")
-            .navigationDestination(for: Metric.self) { MetricView(metric: $0) }
-            .refreshable { link.refresh() }
         }
     }
 }
 
 extension View {
-    /// The rounded card used throughout.
     func card() -> some View {
         padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -50,12 +89,11 @@ extension View {
     }
 }
 
-/// The watch at a glance: battery ring, name and what it's doing. Opens its details.
 private struct WatchCard: View {
     @EnvironmentObject private var link: WatchLink
 
     var body: some View {
-        NavigationLink { WatchDetailsView() } label: {
+        NavigationLink(destination: WatchDetailsView()) {
             HStack(spacing: 18) {
                 BatteryRing(battery: link.watch?.battery, isCharging: link.watch?.isCharging ?? false)
                     .frame(width: 84, height: 84)
@@ -64,7 +102,6 @@ private struct WatchCard: View {
                         .font(.headline)
                     Text(link.watch?.battery.map { "\($0)%" } ?? "--")
                         .font(.system(.largeTitle, design: .rounded, weight: .semibold))
-                        .contentTransition(.numericText())
                     Text(caption)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -82,7 +119,7 @@ private struct WatchCard: View {
     private var caption: String {
         guard let watch = link.watch else { return link.link.text }
         guard link.link == .connected else {
-            return "Last seen \(watch.updatedAt.formatted(.relative(presentation: .named)))"
+            return "Last seen \(relativeDate(watch.updatedAt))"
         }
         if link.isSyncing { return "Updating…" }
         if watch.isCharging { return "Charging" }
@@ -91,6 +128,10 @@ private struct WatchCard: View {
         case false?: return "Not being worn"
         case nil: return "Connected"
         }
+    }
+
+    private func relativeDate(_ date: Date) -> String {
+        relativeFormatter.localizedString(for: date, relativeTo: .now)
     }
 }
 
@@ -106,7 +147,6 @@ extension WatchLink.Link {
     }
 }
 
-/// What to do when there's no watch to show.
 private struct ConnectCard: View {
     @EnvironmentObject private var link: WatchLink
 
@@ -140,7 +180,6 @@ private struct ConnectCard: View {
     }
 }
 
-/// Today's movement: the ring closes when the step goal is reached.
 private struct ActivityCard: View {
     @EnvironmentObject private var link: WatchLink
     @EnvironmentObject private var companion: Companion
@@ -153,7 +192,7 @@ private struct ActivityCard: View {
                 Image(systemName: "figure.walk").font(.title2.weight(.semibold)).foregroundStyle(Color.move)
             }
             .frame(width: 112, height: 112)
-            .animation(.smooth, value: progress)
+            .animation(.default, value: progress)
             VStack(alignment: .leading, spacing: 10) {
                 row(.steps, detail: "/\(companion.stepGoal.formatted())")
                 row(.distance, detail: Metric.distance.unit)
@@ -165,7 +204,7 @@ private struct ActivityCard: View {
     }
 
     private func row(_ metric: Metric, detail: String?) -> some View {
-        NavigationLink(value: metric) {
+        NavigationLink(destination: MetricView(metric: metric)) {
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(metric.title).font(.caption).foregroundStyle(.secondary)
@@ -173,7 +212,6 @@ private struct ActivityCard: View {
                         Text(link.archive.today(metric).map(metric.text) ?? "--")
                             .font(.system(.title3, design: .rounded, weight: .semibold))
                             .foregroundStyle(metric == .steps ? Color.move : .primary)
-                            .contentTransition(.numericText())
                         if let detail {
                             Text(detail).font(.system(.footnote, design: .rounded, weight: .medium))
                                 .foregroundStyle(.secondary)
@@ -240,7 +278,6 @@ private struct ValueCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value ?? "--")
                     .font(.system(.title, design: .rounded, weight: .semibold))
-                    .contentTransition(.numericText())
                 Text(unit)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -258,7 +295,6 @@ private struct ValueCard: View {
     }
 }
 
-/// Turns on saving to Apple Health, or says why it can't.
 private struct HealthCard: View {
     @EnvironmentObject private var link: WatchLink
     @ObservedObject var health: HealthExporter
@@ -306,10 +342,9 @@ private struct HealthCard: View {
     }
 }
 
-/// Sends the clipboard or a photo to the watch.
 private struct ShareCard: View {
     @EnvironmentObject private var link: WatchLink
-    @State private var photo: PhotosPickerItem?
+    @State private var showsPhotoPicker = false
     @State private var picksFile = false
     @State private var status: String?
 
@@ -326,7 +361,9 @@ private struct ShareCard: View {
                 } label: {
                     Label("Clipboard", systemImage: "doc.on.clipboard").frame(maxWidth: .infinity)
                 }
-                PhotosPicker(selection: $photo, matching: .images) {
+                Button {
+                    showsPhotoPicker = true
+                } label: {
                     Label("Photo", systemImage: "photo").frame(maxWidth: .infinity)
                 }
                 Button {
@@ -342,6 +379,14 @@ private struct ShareCard: View {
                 .foregroundStyle(.secondary)
         }
         .card()
+        .sheet(isPresented: $showsPhotoPicker) {
+            PhotoPicker { data in
+                status = "Sending…"
+                report { try Sharing.send(file: data, name: "Photo.jpg", type: "image/jpeg") } done: {
+                    "On its way. It shows up in the watch's Gallery."
+                }
+            }
+        }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             let opened = url.startAccessingSecurityScopedResource()
@@ -352,22 +397,8 @@ private struct ShareCard: View {
             }
             let isApp = url.pathExtension.lowercased() == "apk"
             status = "Sending…"
-            report { try Sharing.send(file: data, name: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension)) } done: {
+            report { try Sharing.send(file: data, name: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension)?.description ?? "application/octet-stream") } done: {
                 isApp ? "On its way. The watch asks before it installs it." : "On its way. It's in the watch's Downloads, Music or Gallery."
-            }
-        }
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            photo = nil
-            status = "Sending…"
-            Task {
-                guard let data = try? await item.loadTransferable(type: Data.self) else {
-                    status = "Couldn't open that photo."
-                    return
-                }
-                report { try Sharing.send(file: data, name: "Photo.jpg", type: .image) } done: {
-                    "On its way. It shows up in the watch's Gallery."
-                }
             }
         }
     }
@@ -377,7 +408,7 @@ private struct ShareCard: View {
             try send()
             status = done()
         } catch let failure as Sharing.Failure {
-            status = String(localized: failure.localizedStringResource)
+            status = failure.localizedDescription
         } catch {
             status = error.localizedDescription
         }
