@@ -101,7 +101,7 @@ private struct WatchCard: View {
                     Text(link.watch?.name ?? "Galaxy Watch")
                         .font(.headline)
                     Text(link.watch?.battery.map { "\($0)%" } ?? "--")
-                        .font(.system(.largeTitle, design: .rounded)).fontWeight(.semibold)
+                        .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                     Text(caption)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -210,10 +210,10 @@ private struct ActivityCard: View {
                     Text(metric.title).font(.caption).foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(link.archive.today(metric).map(metric.text) ?? "--")
-                            .font(.system(.title3, design: .rounded)).fontWeight(.semibold)
+                            .font(.system(.title3, design: .rounded).weight(.semibold))
                             .foregroundStyle(metric == .steps ? Color.move : .primary)
                         if let detail {
-                            Text(detail).font(.system(.footnote, design: .rounded)).fontWeight(.medium)
+                            Text(detail).font(.system(.footnote, design: .rounded).weight(.medium))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -277,7 +277,7 @@ private struct ValueCard: View {
             Spacer(minLength: 10)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value ?? "--")
-                    .font(.system(.title, design: .rounded)).fontWeight(.semibold)
+                    .font(.system(.title, design: .rounded).weight(.semibold))
                 Text(unit)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
