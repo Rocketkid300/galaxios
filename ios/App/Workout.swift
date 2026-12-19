@@ -317,7 +317,7 @@ enum HeartZone {
 /// Kilometres or miles, as the region has it.
 struct DistanceUnits: Equatable {
     var isMetric: Bool
-    static var current: DistanceUnits { DistanceUnits(isMetric: Locale.current.measurementSystem == .metric) }
+    static var current: DistanceUnits { DistanceUnits(isMetric: Locale.current.usesMetricSystem == .metric) }
 
     var metres: Double { isMetric ? 1000 : 1609.344 }
     var name: String { isMetric ? "km" : "mi" }
