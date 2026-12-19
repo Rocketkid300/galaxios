@@ -303,6 +303,7 @@ struct MKMapViewRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
+        map.delegate = MapViewDelegate()
         map.showsUserLocation = false
         return map
     }
@@ -342,7 +343,7 @@ struct MKMapViewRepresentable: UIViewRepresentable {
     }
 }
 
-extension MKMapViewRepresentable: MKMapViewDelegate {
+class MapViewDelegate: NSObject, MKMapViewDelegate {
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
         if let polyline = overlay as? MKPolyline {
             let renderer = MKPolylineRenderer(polyline: polyline)
@@ -352,6 +353,7 @@ extension MKMapViewRepresentable: MKMapViewDelegate {
         }
         return MKOverlayRenderer()
     }
+}
 }
 
 // MARK: - SimpleBarChart (iOS 15 replacement for Charts)
