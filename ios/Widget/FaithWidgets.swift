@@ -146,15 +146,15 @@ struct VerseWidgetView: View {
             case .minimal:
                 Spacer(minLength: 0)
                 Text("\u{201C}\(verse.english)\u{201D}")
-                    .font(.system(size: large ? 24 : family == .systemSmall ? 15 : 18, design: .serif))
-                    .fontWeight(.regular)
+                    .font(.system(size: large ? 24 : family == .systemSmall ? 15 : 18, design: .serif).weight(
+                    .regular))
                     .foregroundStyle(textColor)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.45)
                 Spacer(minLength: 0)
                 Text(verse.reference.uppercased())
-                    .font(.system(size: 10, design: .serif))
-                    .fontWeight(.semibold)
+                    .font(.system(size: 10, design: .serif).weight(
+                    .semibold))
                     .tracking(1.2)
                     .foregroundStyle(accentColor)
             }
@@ -172,7 +172,7 @@ struct VerseWidgetView: View {
     private func ornament(_ reference: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "sparkle").font(.system(size: 7))
-            Text(reference).font(.system(size: 11, design: .serif)).fontWeight(.semibold).lineLimit(1)
+            Text(reference).font(.system(size: 11, design: .serif).weight(.semibold)).lineLimit(1)
             Image(systemName: "sparkle").font(.system(size: 7))
         }
         .foregroundStyle(accentColor)
@@ -279,8 +279,8 @@ struct PrayerWidgetView: View {
         let rows = (entry.today?.times ?? []).filter { large || $0.name.isPrayer }
         return VStack(alignment: .leading, spacing: large ? 8 : 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(next.name.title) in").font(.system(size: 14)).fontWeight(.semibold)
-                Text("\(Int(next.date.timeIntervalSinceNow / 60)) min").font(.system(size: 14, design: .rounded)).fontWeight(.semibold)
+                Text("\(next.name.title) in").font(.system(size: 14).weight(.semibold))
+                Text("\(Int(next.date.timeIntervalSinceNow / 60)) min").font(.system(size: 14, design: .rounded).weight(.semibold))
                     .foregroundStyle(Color(red: 0.93, green: 0.82, blue: 0.55))
                 Spacer(minLength: 4)
                 Text(entry.settings.place).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
@@ -289,10 +289,10 @@ struct PrayerWidgetView: View {
                 ForEach(rows, id: \.self) { row in
                     let isNext = row == next
                     HStack {
-                        Text(row.name.title).font(.system(size: 17)).fontWeight(isNext ? .bold : .regular)
+                        Text(row.name.title).font(.system(size: 17).weight(isNext ? .bold : .regular))
                         Spacer()
                         Text(row.name.arabic).font(.system(size: 15)).foregroundStyle(.white.opacity(0.6))
-                        Text(time(row.date)).font(.system(size: 17, design: .rounded)).fontWeight(isNext ? .bold : .regular)
+                        Text(time(row.date)).font(.system(size: 17, design: .rounded).weight(isNext ? .bold : .regular))
                             .frame(width: 92, alignment: .trailing)
                     }
                     .padding(.horizontal, 10)
@@ -306,9 +306,9 @@ struct PrayerWidgetView: View {
                     ForEach(rows, id: \.self) { row in
                         let isNext = row == next
                         VStack(spacing: 3) {
-                            Text(row.name.title).font(.system(size: 11)).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(row.name.title).font(.system(size: 11).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                             Text(row.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                                .font(.system(size: 15, design: .rounded)).fontWeight(isNext ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.7)
+                                .font(.system(size: 15, design: .rounded).weight(isNext ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
