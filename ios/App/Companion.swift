@@ -185,7 +185,7 @@ final class Companion: ObservableObject {
             await agenda.refresh()
             await faith.refresh()
             // Enough for the forecast to arrive
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
             UIApplication.shared.endBackgroundTask(background)
         }
     }
@@ -353,7 +353,7 @@ final class Companion: ObservableObject {
         guard on else { return }
         // The watch stops by itself after a minute
         watchRinging = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60))
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
             guard !Task.isCancelled else { return }
             self?.isWatchRinging = false
         }
@@ -361,7 +361,7 @@ final class Companion: ObservableObject {
 
     /// For Siri and Control Centre, which may have started the app just now.
     private func findWatchWhenNear(_ on: Bool) async -> Bool {
-        for _ in 0..<20 where !link.canTalk { try? await Task.sleep(for: .milliseconds(400)) }
+        for _ in 0..<20 where !link.canTalk { try? await Task.sleep(nanoseconds: 400_000_000) }
         guard link.canTalk else { return false }
         findWatch(on)
         return true
