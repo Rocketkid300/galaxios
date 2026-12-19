@@ -367,7 +367,7 @@ struct SimpleBarChart: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            guard !weeks.isEmpty else { return }
+            if weeks.isEmpty { EmptyView() } else {
 
             let maxValue = weeks.map { usesTime ? Double($0.active) / 3600 : $0.distance / 1000.0 }.max() ?? 1
             let barWidth = width / CGFloat(weeks.count) * 0.62
@@ -390,6 +390,7 @@ struct SimpleBarChart: View {
                     .frame(width: spacing + barWidth)
                     .onTapGesture {
                         touched = week.start
+            }
                     }
                 }
             }
