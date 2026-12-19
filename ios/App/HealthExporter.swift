@@ -34,7 +34,7 @@ final class HealthExporter: ObservableObject {
         .distance: HKQuantityType(.distanceWalkingRunning),
         .floors: HKQuantityType(.flightsClimbed),
         .heartRate: HKQuantityType(.heartRate),
-        .sleep: HKQuantityType(.sleepAnalysis)
+        .sleep: HKCategoryType(.sleepAnalysis)
     ]
 
     // What Galaxios Health measures with Samsung's sensors.
