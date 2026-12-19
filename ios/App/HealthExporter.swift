@@ -148,6 +148,7 @@ final class HealthExporter: ObservableObject {
                     sample(.heartRate, bpm, reading.value("hr"))]
         case .body: [sample(.bodyFatPercentage, .percent(), reading.value("fat").map { $0 / 100 }),
                      sample(.heartRate, bpm, reading.value("hr"))]
+        case .skin, .ecg, .breathe, .night, .sweat: []
         }
 
         let nonNil = samples.compactMap { $0 }
