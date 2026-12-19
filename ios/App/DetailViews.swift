@@ -85,7 +85,7 @@ struct MetricView: View {
                     HStack {
                         Text("Goal Reached").foregroundStyle(.secondary).font(.caption)
                         Spacer()
-                        Text("\(days.filter { $0.high >= Double(companion.stepGoal) }.count) of 7 days").font(.caption)
+                        Text("\(days.filter { $0.high >= 8000.0 }.count) of 7 days").font(.caption)
                     }
                 }
             } header: {
@@ -152,11 +152,10 @@ struct SimpleChart: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            guard !values.isEmpty else {
+            if values.isEmpty {
                 Text("No Data").font(.headline).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                return
-            }
+            } else {
 
             let dates = values.map(\.date)
             let dateRange = dates.min()! ... dates.max()!
@@ -181,7 +180,7 @@ struct SimpleChart: View {
 
                 // Goal line for steps
                 if metric == .steps {
-                    let goalY = height * 0.9 - CGFloat((Double(companion.stepGoal) - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
+                    let goalY = height * 0.9 - CGFloat((8000.0 - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
                     Path { path in
                         path.move(to: CGPoint(x: 0, y: goalY))
                         path.addLine(to: CGPoint(x: width, y: goalY))
@@ -189,6 +188,7 @@ struct SimpleChart: View {
                     .stroke(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }
+        }
         }
         .overlay {
             if values.isEmpty { Text("No Data").font(.headline).foregroundStyle(.secondary) }
