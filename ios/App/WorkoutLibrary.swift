@@ -214,9 +214,9 @@ enum RouteMap {
             traits.userInterfaceStyle = dark ? .dark : .light
             traits.displayScale = scale
         }
-        let configuration = MKStandardMapConfiguration(emphasisStyle: .muted)
+        let configuration = MKMapConfiguration()
         configuration.pointOfInterestFilter = .excludingAll
-        options.preferredConfiguration = configuration
+        options.configurations = [configuration]
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
 
         let format = UIGraphicsImageRendererFormat()
