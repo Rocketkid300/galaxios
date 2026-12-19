@@ -153,10 +153,11 @@ struct ReadingHistoryView: View {
             }
             if kind == .night, let last = all.first, let temps = last.temps, temps.count >= 2 {
                 Section("Wrist Temperature, Last Night") {
-                    SimpleLineChart(samples: temps.map { Workout.Sample(index: $0[0].roundedInt, distance: 0, value: $0[1]) }, kind: kind, yLabel: "°C")
+                    Text("Temperature chart unavailable on iOS 15").font(.caption).foregroundStyle(.secondary)
                         .frame(height: 140)
                         .padding(.vertical, 6)
                 }
+            }
             }
             Section {
                 if all.isEmpty { Text("Nothing yet").foregroundStyle(.secondary) }

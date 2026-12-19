@@ -87,11 +87,8 @@ struct ControlsView: View {
 
                 Section {
                     NavigationLink { WatchPlaceView(place: link.place) } label: {
-                        LabeledContent {
-                            if link.place.isLeftBehind { Text("Left Behind").foregroundStyle(.orange) }
-                        } label: {
-                            IconLabel("Where You Left It", symbol: "mappin.and.ellipse", color: .orange)
-                        }
+                        Label(link.place.isLeftBehind ? "Left Behind" : "Where You Left It", systemImage: "mappin.and.ellipse")
+                            .foregroundStyle(link.place.isLeftBehind ? .orange : .primary)
                     }
                 }
 
@@ -116,7 +113,7 @@ struct ControlsView: View {
 
                 Section {
                     Stepper(value: $companion.stepGoal, in: 1000...50_000, step: 500) {
-                        LabeledContent("Daily Steps", value: companion.stepGoal.formatted())
+                        HStack { Text("Daily Steps"); Spacer(); Text(companion.stepGoal.formatted()) }
                     }
                 } header: {
                     Text("Goal")
@@ -132,7 +129,7 @@ struct ControlsView: View {
                     if !alertsAllowed {
                         Button("Allow Notifications") {
                             Task {
-                                if await !Alerts.ask(), let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                if await !Alerts.ask(), let url = URL(string: UIApplication.openSettingsURLString) {
                                     await UIApplication.shared.open(url)
                                 }
                                 alertsAllowed = await Alerts.areAllowed()
@@ -149,7 +146,7 @@ struct ControlsView: View {
 
                 Section {
                     Stepper(value: $companion.maxHeartRate, in: 140...220) {
-                        LabeledContent("Maximum Heart Rate", value: "\(companion.maxHeartRate) BPM")
+                        HStack { Text("Maximum Heart Rate"); Spacer(); Text("\(companion.maxHeartRate) BPM") }
                     }
                 } header: {
                     Text("Heart Rate Zones")
@@ -198,10 +195,10 @@ struct IconLabel: View {
             Text(title).foregroundStyle(Color.primary)
         } icon: {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 14)).fontWeight(.semibold)
                 .foregroundStyle(.white)
                 .frame(width: 29, height: 29)
-                .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(color.fill(Color.primary.opacity(0.2)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
     }
 }
@@ -263,7 +260,7 @@ private struct FaithSection: View {
                 Toggle("Later Asr (Hanafi)", isOn: Binding(get: { faith.settings.laterAsr }, set: { faith.setLaterAsr($0) }))
                 if let day = PrayerDay(on: .now, settings: faith.settings) {
                     ForEach(day.times, id: \.self) { time in
-                        LabeledContent(time.name.title, value: time.date.formatted(date: .omitted, time: .shortened))
+                        HStack { Text(time.name.title); Spacer(); Text(time.date.formatted(date: .omitted, time: .shortened)) }
                     }
                 } else {
                     Text("Finding where you are…").foregroundStyle(.secondary)
