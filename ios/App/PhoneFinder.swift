@@ -18,7 +18,7 @@ final class PhoneFinder: ObservableObject {
         Alerts.show(Self.notification, title: "Here I Am", text: "Your watch is looking for this iPhone.", sound: Self.sound)
         play()
         timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60))
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
             guard !Task.isCancelled else { return }
             self?.stop()
         }
@@ -59,10 +59,10 @@ final class PhoneFinder: ObservableObject {
 
     /// The notification plays it on its own, in case iOS doesn't let the app make sounds.
     private static let sound: UNNotificationSound = {
-        let folder = URL.libraryDirectory.appending(path: "Sounds")
+        let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!.appendingPathComponent("Sounds")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         do {
-            try tone(repeats: 12).write(to: folder.appending(path: soundFile))
+            try tone(repeats: 12).write(to: folder.appendingPathComponent(soundFile))
             return UNNotificationSound(named: UNNotificationSoundName(soundFile))
         } catch {
             return .default
