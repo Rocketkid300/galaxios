@@ -32,7 +32,7 @@ final class MusicToWatch: ObservableObject {
             return
         }
         // Copies, as Files lends the originals only while they're being picked
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ToWatch", directoryHint: .isDirectory)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ToWatch")
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let files: [URL] = picked.compactMap { url in
@@ -66,7 +66,7 @@ final class MusicToWatch: ObservableObject {
                 }
             }
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(30 * 60))
+                try? await Task.sleep(nanoseconds: 30 * 60 * 1_000_000_000)
                 guard !Task.isCancelled else { return }
                 self?.stop()
             }
