@@ -158,11 +158,9 @@ struct ReadingHistoryView: View {
                         .padding(.vertical, 6)
                 }
             }
-            }
             Section {
                 if all.isEmpty { Text("Nothing yet").foregroundStyle(.secondary) }
                 ForEach(all) { reading in
-                    HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(reading.headline).font(.body.weight(.semibold))
                             Text([reading.detail, reading.date.formatted(date: .abbreviated, time: .shortened)]
