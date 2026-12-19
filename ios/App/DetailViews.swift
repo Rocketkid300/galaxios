@@ -173,7 +173,7 @@ struct SimpleChart: View {
                     let yBottom = height * 0.9
                     let yTop = height * 0.9 - CGFloat((value.high - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(metric.color.gradient)
+                        .fill(metric.color)
                         .frame(width: barWidth, height: max(yBottom - yTop, 2))
                         .position(x: x + barWidth / 2, y: (yTop + yBottom) / 2)
                 }
