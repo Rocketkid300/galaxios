@@ -41,7 +41,7 @@ struct StepsWidgetView: View {
                     .trim(from: 0, to: CGFloat(progress))
                     .stroke(Color.move, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(entry.steps, format: .number.notation(.compactName)).font(.system(size: 10, design: .rounded)).fontWeight(.bold)
+                Text(entry.steps, format: .number.notation(.compactName)).font(.system(size: 10, design: .rounded).weight(.bold))
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
