@@ -35,8 +35,8 @@ struct MetricView: View {
                         Text(shown.map(title) ?? summaryTitle).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(shown.map { summary([$0], isOne: true) } ?? summary(values))
-                                .font(.system(.largeTitle, design: .rounded))
-                                .fontWeight(.semibold)
+                                .font(.system(.largeTitle, design: .rounded.weight(
+                                .semibold))
                             Text(metric.unit).font(.headline).foregroundStyle(.secondary)
                         }
                     }
@@ -208,8 +208,8 @@ struct WatchDetailsView: View {
                     BatteryRing(battery: link.watch?.battery, isCharging: link.watch?.isCharging ?? false, lineWidth: 11)
                         .frame(width: 130, height: 130)
                     Text(link.watch?.battery.map { "\($0)%" } ?? "--")
-                        .font(.system(.largeTitle, design: .rounded))
-                        .fontWeight(.semibold)
+                        .font(.system(.largeTitle, design: .rounded.weight(
+                        .semibold))
                     Text(link.link.text).font(.subheadline).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
