@@ -244,7 +244,7 @@ struct WorkoutView: View {
                         GeometryReader { space in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Color(.tertiarySystemFill))
-                                Capsule().fill(HeartZone.colors[zone].gradient)
+                                Capsule().fill(HeartZone.colors[zone])
                                     .frame(width: value > 0 ? max(space.size.width * value / total, 8) : 0)
                             }
                         }
