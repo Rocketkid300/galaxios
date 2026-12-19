@@ -4,9 +4,6 @@ import Foundation
 // The WatchActions enum (in Shared) is populated by Companion at launch.
 // Siri Shortcuts / App Intents are unavailable on iOS 15.
 
-struct WatchNotNear: Error {
-    var localizedDescription: String { "Your watch isn't connected right now." }
-}
 
 // MARK: - Intent stubs (compile-time references only; never invoked on iOS 15)
 
