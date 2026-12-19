@@ -231,7 +231,7 @@ struct RemoteCameraView: View {
         .onChange(of: camera.flashes, perform: {
             isFlashing = true
             withAnimation(.easeOut(duration: 0.4)) { isFlashing = false }
-        }
+        })
         .task { await camera.start() }
         .onDisappear { Task { await camera.stop() } }
     }
