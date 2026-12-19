@@ -164,7 +164,7 @@ struct ReadingHistoryView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(reading.headline).font(.body.weight(.semibold))
                             Text([reading.detail, reading.date.formatted(date: .abbreviated, time: .shortened)]
-                                .compactMap { $0 }.joined(separator: " · "))
+                                .compactMap { $0 }.joined(separator: " · ")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer()
