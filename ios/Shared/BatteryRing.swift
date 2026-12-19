@@ -48,7 +48,7 @@ struct BatteryRing: View {
             .overlay(alignment: .top) {
                 if isCharging {
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: lineWidth * 1.7)).fontWeight(.bold)
+                        .font(.system(size: lineWidth * 1.7).weight(.bold))
                         .foregroundStyle(color)
                         .padding(.horizontal, lineWidth * 0.35)
                         .background(Circle().fill(.background).scaleEffect(1.1))
