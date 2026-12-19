@@ -92,7 +92,7 @@ final class WeatherService: NSObject, ObservableObject {
         }
     }
 
-    private static var usesCelsius: Bool { UnitTemperature() == .celsius }
+    private static var usesCelsius: Bool { Locale.current.usesMetricSystem }
 
     static func url(latitude: Double, longitude: Double, celsius: Bool) -> URL {
         var parts = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
