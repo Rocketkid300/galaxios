@@ -382,7 +382,7 @@ private struct ShareCard: View {
         .sheet(isPresented: $showsPhotoPicker) {
             PhotoPicker { data in
                 status = "Sending…"
-                report { try Sharing.send(file: data, name: "Photo.jpg", type: "image/jpeg") } done: {
+                report { try Sharing.send(file: data, name: "Photo.jpg", type: UTType(mimeType: "image/jpeg")) } done: {
                     "On its way. It shows up in the watch's Gallery."
                 }
             }
@@ -397,7 +397,7 @@ private struct ShareCard: View {
             }
             let isApp = url.pathExtension.lowercased() == "apk"
             status = "Sending…"
-            report { try Sharing.send(file: data, name: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension)?.description ?? "application/octet-stream") } done: {
+            report { try Sharing.send(file: data, name: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension) ?? .item) } done: {
                 isApp ? "On its way. The watch asks before it installs it." : "On its way. It's in the watch's Downloads, Music or Gallery."
             }
         }
