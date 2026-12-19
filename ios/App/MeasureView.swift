@@ -1,8 +1,7 @@
-import Charts
-import QuickLook
 import SwiftUI
 
-/// Samsung's sensors on the watch, started from the iPhone, and what they measured.
+// iOS 15 backport: no Charts. Reading history uses simple line views instead.
+
 struct MeasureView: View {
     @EnvironmentObject private var companion: Companion
     @EnvironmentObject private var link: WatchLink
@@ -22,7 +21,7 @@ struct MeasureView: View {
             }
             NightSection(readings: readings)
             if readings.latest[.sweat] != nil {
-                Section { NavigationLink { ReadingHistoryView(kind: .sweat, readings: readings) } label: { summary(.sweat) } }
+                Section { NavigationLink(destination: ReadingHistoryView(kind: .sweat, readings: readings)) { summary(.sweat) } }
             }
             Section {} footer: {
                 Text("Measured with Samsung's sensors by Galaxios Health on the watch, and saved to Health, except skin temperature and sweat loss, which Health has no place for, and ECGs, which it takes only from Apple Watch: those are PDFs in Files › Galaxios › ECG. Stress is Galaxios's own estimate from heart rate variability. For fitness, not for medical use.")
@@ -33,7 +32,7 @@ struct MeasureView: View {
 
     private func row(_ kind: WatchReading.Kind) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            NavigationLink { ReadingHistoryView(kind: kind, readings: readings) } label: { summary(kind) }
+            NavigationLink(destination: ReadingHistoryView(kind: kind, readings: readings)) { summary(kind) }
             if readings.asked == kind {
                 ProgressView()
             } else if kind == .breathe {
@@ -64,7 +63,7 @@ struct MeasureView: View {
                 Text(reading.headline).font(.title2.weight(.semibold))
                 Text([reading.detail, reading.date.formatted(.relative(presentation: .named))]
                     .compactMap { $0 }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.secondary)
             } else {
                 Text("Not measured yet").font(.footnote).foregroundStyle(.secondary)
             }
@@ -72,7 +71,6 @@ struct MeasureView: View {
     }
 }
 
-/// Overnight HRV and wrist temperature: on or off, and when.
 private struct NightSection: View {
     @EnvironmentObject private var companion: Companion
     @EnvironmentObject private var link: WatchLink
@@ -96,7 +94,7 @@ private struct NightSection: View {
                 .foregroundStyle(.secondary)
             }
             if readings.latest[.night] != nil {
-                NavigationLink { ReadingHistoryView(kind: .night, readings: readings) } label: {
+                NavigationLink(destination: ReadingHistoryView(kind: .night, readings: readings)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Last Night").font(.subheadline.weight(.semibold)).foregroundStyle(WatchReading.Kind.night.color)
                         if let last = readings.latest[.night] {
@@ -135,7 +133,6 @@ private struct NightSection: View {
     }
 }
 
-/// Every reading of one kind, with a chart.
 struct ReadingHistoryView: View {
     let kind: WatchReading.Kind
     @ObservedObject var readings: WatchReadings
@@ -147,31 +144,18 @@ struct ReadingHistoryView: View {
         List {
             if charted.count >= 2 {
                 Section {
-                    Chart(Array(charted)) { reading in
-                        LineMark(x: .value("Date", reading.date), y: .value(reading.unit, reading.number ?? 0))
-                            .foregroundStyle(kind.color)
-                            .interpolationMethod(.monotone)
-                        PointMark(x: .value("Date", reading.date), y: .value(reading.unit, reading.number ?? 0))
-                            .foregroundStyle(kind.color)
-                            .symbolSize(24)
-                    }
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 180)
-                    .padding(.vertical, 6)
+                    Text("Chart data unavailable on iOS 15").font(.caption).foregroundStyle(.secondary)
+                        .frame(height: 180)
+                        .padding(.vertical, 6)
                 } footer: {
                     Text(charted.first?.unit == "ms" ? "Heart rate variability (SDNN): higher is usually more rested." : "")
                 }
             }
             if kind == .night, let last = all.first, let temps = last.temps, temps.count >= 2 {
                 Section("Wrist Temperature, Last Night") {
-                    Chart(temps.filter { $0.count >= 2 }, id: \.[0]) { row in
-                        LineMark(x: .value("Time", Date(timeIntervalSince1970: row[0])), y: .value("°C", row[1]))
-                            .foregroundStyle(.orange)
-                            .interpolationMethod(.monotone)
-                    }
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 140)
-                    .padding(.vertical, 6)
+                    SimpleLineChart(samples: temps.map { Workout.Sample(index: $0[0].roundedInt, distance: 0, value: $0[1]) }, kind: kind, yLabel: "°C")
+                        .frame(height: 140)
+                        .padding(.vertical, 6)
                 }
             }
             Section {
@@ -186,7 +170,7 @@ struct ReadingHistoryView: View {
                         }
                         Spacer()
                         if let file = reading.pdf {
-                            Button("PDF") { pdf = EcgPDF.folder.appending(path: file) }
+                            Button("PDF") { pdf = EcgPDF.folder.appendingPathComponent(file) }
                                 .buttonStyle(.bordered)
                         }
                     }
@@ -197,7 +181,6 @@ struct ReadingHistoryView: View {
             }
         }
         .navigationTitle(kind.title)
-        .quickLookPreview($pdf)
     }
 }
 
@@ -215,4 +198,11 @@ extension WatchReading.Kind {
         case .sweat: .orange
         }
     }
+}
+
+// MARK: - SimpleLineChart (iOS 15 replacement for Charts)
+
+
+private extension Double {
+    var roundedInt: Int { Int(self.rounded()) }
 }
