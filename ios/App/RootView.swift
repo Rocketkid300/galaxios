@@ -198,7 +198,7 @@ struct IconLabel: View {
                 .font(.system(size: 14).weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 29, height: 29)
-                .background(color.fill(Color.primary.opacity(0.2)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(Color.primary.opacity(0.2), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
     }
 }
