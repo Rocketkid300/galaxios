@@ -151,7 +151,7 @@ struct Stat: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value).font(.system(.title2, design: .rounded)).fontWeight(.semibold).monospacedDigit()
+                Text(value).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
                 if let unit { Text(unit).font(.caption.weight(.medium)).foregroundStyle(.secondary) }
             }
             .lineLimit(1)
@@ -265,7 +265,7 @@ struct RecordsView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(record.value).font(.system(.title3, design: .rounded)).fontWeight(.semibold).monospacedDigit()
+            Text(record.value).font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit()
         }
     }
 }
