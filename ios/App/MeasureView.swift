@@ -144,7 +144,7 @@ struct ReadingHistoryView: View {
         List {
             if charted.count >= 2 {
                 Section {
-                    SimpleLineChart(samples: Array(charted), kind: kind)
+                    Text("Chart data unavailable on iOS 15").font(.caption).foregroundStyle(.secondary)
                         .frame(height: 180)
                         .padding(.vertical, 6)
                 } footer: {
@@ -202,45 +202,6 @@ extension WatchReading.Kind {
 
 // MARK: - SimpleLineChart (iOS 15 replacement for Charts)
 
-struct SimpleLineChart: View {
-    let samples: [Workout.Sample]
-    let kind: WatchReading.Kind
-    var yLabel: String? = nil
-
-    var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let height = geometry.size.height
-            guard samples.count >= 2 else {
-                Text("Not enough data").font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                return
-            }
-
-            let values = samples.map(\.value)
-            let yMin = values.min() ?? 0
-            let yMax = values.max() ?? 1
-            let yRange = yMin ... max(yMax, yMin + 1)
-
-            Path { path in
-                for (index, sample) in samples.enumerated() {
-                    let x = CGFloat(index) / CGFloat(samples.count - 1) * width
-                    let y = height * 0.9 - CGFloat((sample.value - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
-                    if index == 0 { path.move(to: CGPoint(x: x, y: y)) }
-                    else { path.addLine(to: CGPoint(x: x, y: y)) }
-                }
-            }
-            .stroke(kind.color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-
-            ForEach(samples) { sample in
-                let x = CGFloat(samples.firstIndex(where: { $0.id == sample.id }) ?? 0) / CGFloat(samples.count - 1) * width
-                let y = height * 0.9 - CGFloat((sample.value - yRange.lowerBound) / (yRange.upperBound - yRange.lowerBound)) * height * 0.8
-                Circle().fill(kind.color).frame(width: 4, height: 4)
-                    .position(x: x, y: y)
-            }
-        }
-    }
-}
 
 private extension Double {
     var roundedInt: Int { Int(self.rounded()) }
