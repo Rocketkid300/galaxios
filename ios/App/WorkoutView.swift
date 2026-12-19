@@ -40,7 +40,7 @@ struct WorkoutView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { menu }
         .task(id: library.name(of: workout)) {
-            share = await ShareFiles(workout, name: library.name(of: workout))
+            share = await ShareFiles(workout: workout, name: library.name(of: workout))
         }
         .fullScreenCover(isPresented: $showsFullMap) {
             NavigationView {
@@ -508,7 +508,7 @@ struct SimpleTraceChart: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            guard !samples.isEmpty else { return }
+            if samples.isEmpty { EmptyView() } else {
 
             Path { path in
                 for (index, sample) in samples.enumerated() {
@@ -533,6 +533,7 @@ struct SimpleTraceChart: View {
                 }
                 .fill(color.opacity(0.2))
             }
+            }
         }
     }
 }
@@ -542,6 +543,7 @@ struct SimpleTraceChart: View {
 @MainActor
 struct ShareFiles {
     var picture: Image?
+    var gpx: URL?
 
     init(workout: Workout, name: String) async {
         let map = await RouteMap.picture(of: workout, size: CGSize(width: 360, height: 300), scale: 3, dark: false)
@@ -554,6 +556,7 @@ struct ShareFiles {
         let safe = name.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(safe).gpx")
         _ = try? Data(workout.gpx(name: name).utf8).write(to: file)
+        gpx = file
     }
 }
 
