@@ -195,7 +195,7 @@ struct IconLabel: View {
             Text(title).foregroundStyle(Color.primary)
         } icon: {
             Image(systemName: symbol)
-                .font(.system(size: 14)).fontWeight(.semibold)
+                .font(.system(size: 14).weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 29, height: 29)
                 .background(color.fill(Color.primary.opacity(0.2)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
