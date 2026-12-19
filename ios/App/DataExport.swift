@@ -96,7 +96,7 @@ struct ExportRow: View {
             }
         }
         .disabled(isWorking)
-        .sheet(item: $file) { ShareSheet(file: $0.url).presentationDetents([.medium, .large]) }
+        .sheet(item: $file) { ShareSheet(file: $0.url) }
         .alert("Couldn't Export", isPresented: $hasFailed) {} message: { Text("Check that your iPhone has free space.") }
     }
 
