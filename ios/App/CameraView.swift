@@ -98,7 +98,7 @@ final class RemoteCamera: NSObject, ObservableObject {
         }
         for output in [photos, frames] as [AVCaptureOutput] {
             guard let connection = output.connection(with: .video) else { continue }
-            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            if #available(iOS 17.0, *) { if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 } }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = position == .front
@@ -228,7 +228,7 @@ struct RemoteCameraView: View {
             .padding(.vertical)
         }
         .environment(\.colorScheme, .dark)
-        .onChange(of: camera.flashes) {
+        .onChange(of: camera.flashes, perform: {
             isFlashing = true
             withAnimation(.easeOut(duration: 0.4)) { isFlashing = false }
         }
