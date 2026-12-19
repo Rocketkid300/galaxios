@@ -21,7 +21,7 @@ final class WorkoutLibrary: ObservableObject {
     private let folder: URL?
     private var notesFile: URL? { folder?.appendingPathComponent("notes.json") }
 
-    static var defaultFolder: URL { .applicationSupportDirectory.appendingPathComponent("workouts") }
+    static var defaultFolder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!.appendingPathComponent("workouts") }
 
     /// Nil keeps them in memory only.
     init(folder: URL?, workouts: [Workout] = []) {
