@@ -29,8 +29,8 @@ final class AgendaService: ObservableObject {
         isDenied = false
         message = nil
         guard on else { return }
-        let events = (try? await store.requestFullAccessToEvents()) ?? false
-        let reminders = (try? await store.requestFullAccessToReminders()) ?? false
+        let events = (try? await store.requestAccess(to: .event)) ?? false
+        let reminders = (try? await store.requestAccess(to: .reminder)) ?? false
         isDenied = !events && !reminders
         await refresh()
     }
@@ -47,7 +47,7 @@ final class AgendaService: ObservableObject {
 
     /// The next two weeks, for the watch's own Calendar app: one row per occurrence.
     private func week() -> [Message.CalendarEvent] {
-        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+        guard EKEventStore.authorizationStatus(for: .event) == .authorized else { return [] }
         let end = Calendar.current.date(byAdding: .day, value: Self.weekDays, to: Calendar.current.startOfDay(for: .now))!
         let start = Calendar.current.startOfDay(for: .now)
         return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
@@ -76,7 +76,7 @@ final class AgendaService: ObservableObject {
     /// Words from the watch, such as "call Omar tomorrow at 5". The date and time in them become
     /// when it's due. Returns what to show on the watch.
     func add(spoken text: String) -> String {
-        guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
+        guard EKEventStore.authorizationStatus(for: .reminder) == .authorized else {
             return "Galaxios may not add reminders. On the iPhone, turn on Calendar and Reminders in Galaxios."
         }
         let (title, due) = Self.reminder(from: text)
@@ -127,7 +127,7 @@ final class AgendaService: ObservableObject {
     }
 
     private func events() -> [Message.Event] {
-        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+        guard EKEventStore.authorizationStatus(for: .event) == .authorized else { return [] }
         let end = Calendar.current.date(byAdding: .day, value: Self.days, to: .now)!
         return store.events(matching: store.predicateForEvents(withStart: .now, end: end, calendars: nil))
             .filter { event in
@@ -147,7 +147,7 @@ final class AgendaService: ObservableObject {
     }
 
     private func reminders() async -> [Message.Reminder] {
-        guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else { return [] }
+        guard EKEventStore.authorizationStatus(for: .reminder) == .authorized else { return [] }
         // Until the end of tomorrow, and everything late
         let end = Calendar.current.date(byAdding: .day, value: 2, to: Calendar.current.startOfDay(for: .now))!
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: end, calendars: nil)
