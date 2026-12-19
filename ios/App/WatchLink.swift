@@ -113,7 +113,7 @@ final class WatchLink: NSObject, ObservableObject {
     private func searchAgainSoon() {
         search?.cancel()
         search = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
             guard !Task.isCancelled else { return }
             self?.findWatch()
         }
@@ -193,7 +193,7 @@ final class WatchLink: NSObject, ObservableObject {
     private func keepTransferAlive() {
         transferTimeout?.cancel()
         transferTimeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(15))
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
             guard !Task.isCancelled else { return }
             self?.endTransfer()
         }
