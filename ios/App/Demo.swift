@@ -58,7 +58,7 @@ enum Demo {
                 .background(.background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.teal.gradient)
+        .background(Color.teal)
     }
 
     /// Two weeks and a half with a walk in the morning and evening, and nights of about seven hours.

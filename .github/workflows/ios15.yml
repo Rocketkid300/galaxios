@@ -5,16 +5,13 @@ on:
     branches: [ios15-backport]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: ios15-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 120
     defaults:
       run:
@@ -25,10 +22,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install --quiet xcodegen
 
-      - name: Select latest Xcode
+      - name: Select Xcode 15
         run: |
-          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
-          sudo xcode-select -s "$XCODE/Contents/Developer"
+          sudo xcode-select -s /Applications/Xcode_15.app/Contents/Developer
           xcodebuild -version
 
       - name: Generate Xcode project
