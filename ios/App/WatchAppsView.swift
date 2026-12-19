@@ -147,7 +147,9 @@ struct WatchAlarmsView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Next Alarm") {
+                HStack {
+                    Text("Next Alarm").foregroundStyle(.secondary)
+                    Spacer()
                     if let next = companion.nextWatchAlarm, next > .now {
                         Text(next.formatted(date: Calendar.current.isDateInToday(next) || Calendar.current.isDateInTomorrow(next) ? .omitted : .abbreviated, time: .shortened)
                              + (Calendar.current.isDateInTomorrow(next) ? ", tomorrow" : ""))

@@ -126,7 +126,7 @@ extension Sharing {
     @MainActor
     static func waitForWatch(seconds: Int = 8) async {
         for _ in 0..<seconds * 4 where WatchLink.shared.link != .connected {
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(nanoseconds: 250_000_000)
         }
     }
 }
