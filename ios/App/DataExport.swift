@@ -7,20 +7,20 @@ enum DataExport {
     /// A zip with a route for each workout, and tables of the workouts and health records.
     static func make(workouts: [(workout: Workout, name: String)], records: [HealthRecord]) throws -> URL {
         let files = FileManager.default
-        let folder = files.temporaryDirectory.appending(path: "Galaxios Export")
-        let zip = files.temporaryDirectory.appending(path: "Galaxios Export.zip")
+        let folder = files.temporaryDirectory.appendingPathComponent("Galaxios Export")
+        let zip = files.temporaryDirectory.appendingPathComponent("Galaxios Export.zip")
         try? files.removeItem(at: folder)
         try? files.removeItem(at: zip)
-        let routes = folder.appending(path: "Routes")
+        let routes = folder.appendingPathComponent("Routes")
         try files.createDirectory(at: routes, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: folder) }
 
-        try Data(workoutTable(workouts).utf8).write(to: folder.appending(path: "Workouts.csv"))
-        try Data(healthTable(records).utf8).write(to: folder.appending(path: "Health.csv"))
+        try Data(workoutTable(workouts).utf8).write(to: folder.appendingPathComponent("Workouts.csv"))
+        try Data(healthTable(records).utf8).write(to: folder.appendingPathComponent("Health.csv"))
         for (workout, name) in workouts where workout.hasRoute {
             let day = workout.startDate.formatted(.iso8601.year().month().day())
             try Data(workout.gpx(name: name).utf8)
-                .write(to: routes.appending(path: "\(day) \(workout.id).gpx"))
+                .write(to: routes.appendingPathComponent("\(day) \(workout.id).gpx"))
         }
 
         // The system zips a folder that is read "for uploading"
@@ -96,7 +96,7 @@ struct ExportRow: View {
             }
         }
         .disabled(isWorking)
-        .sheet(item: $file) { ShareSheet(file: $0.url).presentationDetents([.medium, .large]) }
+        .sheet(item: $file) { ShareSheet(file: $0.url) }
         .alert("Couldn't Export", isPresented: $hasFailed) {} message: { Text("Check that your iPhone has free space.") }
     }
 
