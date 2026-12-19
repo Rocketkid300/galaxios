@@ -32,7 +32,7 @@ struct HealthArchive {
         if data.count == Self.headerSize + records.count * SyncProtocol.recordSize { savedCount = records.count }
     }
 
-    static var defaultFile: URL { .applicationSupportDirectory.appending(path: "health.bin") }
+    static var defaultFile: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!.appendingPathComponent("health.bin") }
 
     /// A different database on the watch: its ids have nothing to do with the old ones.
     mutating func use(storeId: UInt64) {
