@@ -18,7 +18,7 @@ final class PhoneFinder: ObservableObject {
         Alerts.show(Self.notification, title: "Here I Am", text: "Your watch is looking for this iPhone.", sound: Self.sound)
         play()
         timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60))
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
             guard !Task.isCancelled else { return }
             self?.stop()
         }
