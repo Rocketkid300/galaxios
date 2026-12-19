@@ -188,7 +188,7 @@ struct WatchAlarmsView: View {
         }
         .navigationTitle("Alarms on Watch")
         .disabled(!link.canTalk)
-        .onChange(of: time) { sent = false }
+        .onChange(of: time) { _ in sent = false }
         .onChange(of: label) { sent = false }
         .onChange(of: days) { sent = false }
     }
