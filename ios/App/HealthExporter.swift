@@ -148,8 +148,6 @@ final class HealthExporter: ObservableObject {
                     sample(.heartRate, bpm, reading.value("hr"))]
         case .body: [sample(.bodyFatPercentage, .percent(), reading.value("fat").map { $0 / 100 }),
                      sample(.heartRate, bpm, reading.value("hr"))]
-        case .steps: [sample(.stepCount, .count(), reading.value("steps").map { Double($0) })]
-        case .distance: [sample(.distanceWalkingRunning, .meter(), reading.value("distance").map { Double($0) })]
         }
 
         let nonNil = samples.compactMap { $0 }
@@ -261,7 +259,7 @@ final class HealthExporter: ObservableObject {
         case .sleep:
             return HKCategorySample(
                 type: HKCategoryType(.sleepAnalysis),
-                value: HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+                value: HKCategoryValueSleepAnalysis.inBed.rawValue,
                 start: record.startDate, end: record.endDate, device: device, metadata: metadata
             )
         // Includes energy burned at rest, so it would be wrong as active energy
